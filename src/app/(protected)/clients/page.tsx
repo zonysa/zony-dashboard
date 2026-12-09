@@ -11,6 +11,7 @@ import { useState } from "react";
 import { useDebounce } from "@/lib/hooks/useDebounce";
 import { PageContainer } from "@/components/PageContainer";
 import { StatsCards, percentOf, statusCount } from "@/components/StatsCards";
+import { statusFilterOptions } from "@/lib/hooks/useLocationFilterOptions";
 import { Ban, Building2, CircleCheck, CirclePause } from "lucide-react";
 
 export default function Page() {
@@ -35,6 +36,7 @@ export default function Page() {
       key: "status",
       label: t("table.status"),
       placeholder: t("table.allStatus"),
+      options: statusFilterOptions(clients?.stats, (s) => t(`status.${s}`, { defaultValue: s })),
     },
   ];
 

@@ -36,7 +36,9 @@ export const getZones = async (
     params.append("district_id", filters.districtId.toString());
   if (filters?.zoneId) params.append("zone_id", filters.zoneId.toString());
   if (filters?.page) params.append("page", filters.page.toString());
-  if (filters?.limit) params.append("limit", filters.limit.toString());
+  if (filters?.limit && !filters?.perPage)
+    params.append("per_page", filters.limit.toString());
+  if (filters?.perPage) params.append("per_page", filters.perPage.toString());
   if (filters?.search) params.append("search", filters.search);
   if (filters?.status) params.append("status", filters.status);
 

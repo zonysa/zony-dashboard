@@ -32,7 +32,7 @@ export const getBranches = async (
   if (filters?.status) params.append("status", filters.status);
   if (filters?.supervisor) params.append("supervisor", filters.supervisor);
   if (filters?.page) params.append("page", filters.page.toString());
-  if (filters?.limit) params.append("limit", filters.limit.toString());
+  if (filters?.limit) params.append("per_page", filters.limit.toString());
   if (filters?.search) params.append("search", filters.search);
 
   return apiCall({
