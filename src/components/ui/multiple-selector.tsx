@@ -530,7 +530,7 @@ const MultipleSelector = React.forwardRef<
                   : placeholder
               }
               className={cn(
-                "flex-1 self-baseline bg-transparent outline-none placeholder:text-muted-foreground",
+                "flex-1 self-baseline bg-transparent outline-none placeholder:text-muted-foreground/60",
                 {
                   "w-full": hidePlaceholderWhenSelected,
                   "ml-1": selected.length !== 0,

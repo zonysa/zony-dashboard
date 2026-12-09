@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { UserDetails } from "@/lib/schema/user.schema";
 import { useTranslation } from "@/lib/hooks/useTranslation";
 import Link from "next/link";
+import { ZoneLinks } from "@/components/zone/ZoneLinks";
 
 export const columns = () => {
   // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -48,6 +49,13 @@ export const columns = () => {
           </div>
         );
       },
+      filterFn: "includesString",
+    },
+    {
+      id: "zones",
+      accessorFn: (u) => (u.zones ?? []).map((z) => z.name).join(" "),
+      header: t("table.zone") || "Zone",
+      cell: ({ row }) => <ZoneLinks zones={row.original.zones} />,
       filterFn: "includesString",
     },
     {

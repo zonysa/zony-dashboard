@@ -45,7 +45,7 @@ export const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
             onChange?.(digits);
           }}
           className={cn(
-            "placeholder:text-muted-foreground w-full min-w-0 flex-1 rounded-e-md bg-transparent px-3 py-1 text-base outline-none disabled:cursor-not-allowed md:text-sm",
+            "placeholder:text-muted-foreground/60 w-full min-w-0 flex-1 rounded-e-md bg-transparent px-3 py-1 text-base outline-none disabled:cursor-not-allowed md:text-sm",
           )}
           {...props}
         />

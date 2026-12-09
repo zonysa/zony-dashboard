@@ -81,37 +81,43 @@
 
 :root {
   --radius: 0.625rem;
+  /* Neutrals carry a trace of the brand hue (291, the #49159B purple) instead
+     of shadcn's pure grays, so borders, muted fills and hovers read as one
+     family with the primary. Keep new tokens on hue ~291 to stay in that
+     family. Background stays pure white: shadcn primitives use it as the
+     "raised surface" color (active tab, outline button, select trigger), and
+     tinting it makes those vanish against muted fills. */
   --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --foreground: oklch(0.21 0.03 291);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.21 0.03 291);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
+  --popover-foreground: oklch(0.21 0.03 291);
   --primary: oklch(0.375 0.191 291.46);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.955 0.02 291);
+  --secondary-foreground: oklch(0.32 0.13 291);
+  --muted: oklch(0.96 0.012 291);
+  --muted-foreground: oklch(0.52 0.03 291);
+  --accent: oklch(0.95 0.03 291);
+  --accent-foreground: oklch(0.375 0.191 291.46);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --border: oklch(0.912 0.016 291);
+  --input: oklch(0.9 0.02 291);
+  --ring: oklch(0.55 0.2 291);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.3 0.04 291);
+  --sidebar-primary: oklch(0.375 0.191 291.46);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar-accent: oklch(0.93 0.04 291);
+  --sidebar-accent-foreground: oklch(0.375 0.191 291.46);
+  --sidebar-border: oklch(0.905 0.022 291);
+  --sidebar-ring: oklch(0.55 0.2 291);
 }
 
 .dark {
@@ -233,9 +239,15 @@ html[dir="rtl"] body {
   font-family: var(--font-cairo), 'Cairo', system-ui, -apple-system, sans-serif !important;
 }
 
-html[dir="rtl"] * {
-  direction: rtl;
-  text-align: inherit;
+/* In the base layer so Tailwind utilities can override it. Unlayered, this
+   outranked every utility: in Arabic, `text-center` and `text-end` were
+   silently ignored and everything hugged the right edge. Use `text-start` /
+   `text-end` (not left/right) for alignment that should follow the language. */
+@layer base {
+  html[dir="rtl"] * {
+    direction: rtl;
+    text-align: inherit;
+  }
 }
 
 /* Respect explicit dir="ltr" (emails, phones, passwords) inside RTL pages —
@@ -243,6 +255,12 @@ html[dir="rtl"] * {
 html[dir="rtl"] [dir="ltr"],
 html[dir="rtl"] [dir="ltr"] * {
   direction: ltr;
+}
+
+/* Emails are always written left-to-right, whatever the page language */
+html input[type="email"] {
+  direction: ltr;
+  text-align: left;
 }
 
 html[dir="ltr"] {
@@ -302,4 +320,26 @@ html[dir="ltr"] body {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
+}
+
+/* A zone's name written on the middle of its polygon (map/zone/shared.tsx) */
+.leaflet-tooltip.zone-name-label {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  color: #1e3a8a;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px #fff,
+    0 0 3px #fff,
+    0 0 3px #fff;
+}
+
+.leaflet-tooltip.zone-name-label--muted {
+  color: #475569;
+  font-size: 11px;
+  font-weight: 500;
 }

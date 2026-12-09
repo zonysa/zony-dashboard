@@ -13,6 +13,10 @@ import { useGetCities } from "@/lib/hooks/useCity";
 import { useGetDistricts } from "@/lib/hooks/useDistrict";
 import { useTranslation } from "@/lib/hooks/useTranslation";
 import { useDebounce } from "@/lib/hooks/useDebounce";
+import {
+  statusFilterOptions,
+  useLocationFilterOptions,
+} from "@/lib/hooks/useLocationFilterOptions";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageContainer } from "@/components/PageContainer";
 import { Input } from "@/components/ui/input";
@@ -25,8 +29,6 @@ export default function Page() {
   const { data: zones, isLoading: zonesLoading } = useGetZones(filters);
 
   // Unfiltered lists, used to populate the city/district filter dropdowns on the Zones tab
-  const { data: cities } = useGetCities();
-  const { data: districts } = useGetDistricts();
 
   const [citiesSearch, setCitiesSearch] = useState("");
   const debouncedCitiesSearch = useDebounce(citiesSearch, 400);
@@ -43,20 +45,11 @@ export default function Page() {
 
   const { t } = useTranslation();
 
-  // Map cities and districts to filter options
-  const cityOptions = cities?.cities
-    .filter((city) => city.id !== undefined)
-    .map((city) => ({
-      label: city.name,
-      value: String(city.id),
-    })) || [];
-
-  const districtOptions = districts?.districts
-    .filter((district) => district.id !== undefined)
-    .map((district) => ({
-      label: district.name,
-      value: String(district.id),
-    })) || [];
+  // Filter options carry ids; districts narrow to the applied city
+  const { cityOptions, districtOptions } = useLocationFilterOptions(
+    { city: filters.cityId ? String(filters.cityId) : undefined },
+    { valueBy: "id", zones: false },
+  );
 
   const filterConfigs = [
     {
@@ -71,6 +64,14 @@ export default function Page() {
       placeholder: t("table.allDistricts"),
       options: districtOptions,
     },
+    {
+      key: "status",
+      label: t("table.status"),
+      placeholder: t("table.allStatus"),
+      options: statusFilterOptions(zones?.stats, (s) =>
+        t(`status.${s}`, { defaultValue: s }),
+      ),
+    },
   ];
 
   const router = useRouter();
@@ -80,18 +81,26 @@ export default function Page() {
   };
 
   const handleFilterChange = (newFilters: Record<string, string>) => {
-    // Convert string values to numbers for cityId and districtId
-    const parsedFilters: Partial<GetZonesFilter> = {};
-    if (newFilters.cityId) {
-      parsedFilters.cityId = parseInt(newFilters.cityId, 10);
-    }
-    if (newFilters.districtId) {
-      parsedFilters.districtId = parseInt(newFilters.districtId, 10);
-    }
-    if (newFilters.status) {
-      parsedFilters.status = newFilters.status;
-    }
-    setFilters((prev) => ({ ...prev, ...parsedFilters }));
+    // The table sends every applied filter at once ({} on Clear), so
+    // replace rather than merge; ids arrive as strings
+    setFilters((prev) => {
+      const cityId = newFilters.cityId
+        ? parseInt(newFilters.cityId, 10)
+        : undefined;
+      let districtId = newFilters.districtId
+        ? parseInt(newFilters.districtId, 10)
+        : undefined;
+      // A district kept from a previous city no longer belongs to the list
+      if (cityId !== prev.cityId && districtId === prev.districtId) {
+        districtId = undefined;
+      }
+      return {
+        ...prev,
+        cityId,
+        districtId,
+        status: newFilters.status || undefined,
+      };
+    });
   };
 
   const handleSearchChange = (search: string) => {

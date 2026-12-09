@@ -23,7 +23,7 @@ export const getTickets = async (
   const params = new URLSearchParams();
 
   if (query?.page) params.append("page", query.page.toString());
-  if (query?.limit) params.append("limit", query.limit.toString());
+  if (query?.limit) params.append("per_page", query.limit.toString());
   if (query?.search) params.append("search", query.search);
 
   // Add any additional filters

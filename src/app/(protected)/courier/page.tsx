@@ -6,8 +6,10 @@ import { columns } from "@/components/tables/columns/courier-columns";
 import { Row } from "@tanstack/react-table";
 import { useRouter } from "next/navigation";
 import { useGetUsers } from "@/lib/hooks/useUsers";
-import { useGetCities } from "@/lib/hooks/useCity";
-import { useGetDistricts } from "@/lib/hooks/useDistrict";
+import {
+  nextLocationFilters,
+  useLocationFilterOptions,
+} from "@/lib/hooks/useLocationFilterOptions";
 import { UserDetails, userFilterOptions } from "@/lib/schema/user.schema";
 import { useTranslation } from "@/lib/hooks/useTranslation";
 import { useDebounce } from "@/lib/hooks/useDebounce";
@@ -44,23 +46,10 @@ function Page() {
     search: debouncedSearch,
   });
 
-  const { data: cities } = useGetCities();
-  const { data: districts } = useGetDistricts();
-
-  // Map cities and districts to filter options
-  const cityOptions = cities?.cities
-    .filter((city) => city.id !== undefined)
-    .map((city) => ({
-      label: city.name,
-      value: city.name,
-    })) || [];
-
-  const districtOptions = districts?.districts
-    .filter((district) => district.id !== undefined)
-    .map((district) => ({
-      label: district.name,
-      value: district.name,
-    })) || [];
+  const { cityOptions, districtOptions } = useLocationFilterOptions(
+    { city: filters.city },
+    { zones: false },
+  );
 
   const filterConfigs = [
     {
@@ -77,8 +66,12 @@ function Page() {
     },
     {
       key: "status",
-      label: t("table.status") || "Status",
-      placeholder: t("table.allStatus") || "All Status",
+      label: t("table.status"),
+      placeholder: t("table.allStatus"),
+      options: [
+        { label: t("status.active"), value: "active" },
+        { label: t("status.inactive"), value: "inactive" },
+      ],
     },
   ];
 
@@ -88,12 +81,9 @@ function Page() {
   // };
 
   const handleFilterChange = (newFilters: Record<string, string>) => {
-    setFilters((prev) => ({
-      ...prev,
-      city: newFilters.city || undefined,
-      district: newFilters.district || undefined,
-      status: newFilters.status || undefined,
-    }));
+    setFilters((prev) =>
+      nextLocationFilters(prev, newFilters, ["city", "district", "status"]),
+    );
   };
 
   const handleSearchChange = (searchValue: string) => {

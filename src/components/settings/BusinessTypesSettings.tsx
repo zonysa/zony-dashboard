@@ -24,10 +24,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { DataTable } from "@/components/tables/data-table";
 import { createBusinessTypesColumns } from "@/components/tables/columns/business-types-columns";
-import { PageContainer } from "@/components/PageContainer";
 import { RoleGuard } from "@/components/auth/RoleGuard";
-import { ArrowLeft, Loader2, Plus } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { Loader2, Plus } from "lucide-react";
 import { useTranslation } from "@/lib/hooks/useTranslation";
 import {
   useCreateBusinessType,
@@ -39,7 +37,6 @@ import { BusinessTypeDetails, BusinessTypeSchema } from "@/lib/schema/businessTy
 
 function BusinessTypesSettingsPage() {
   const { t } = useTranslation();
-  const router = useRouter();
 
   const { data, isLoading } = useGetBusinessTypes();
   const createMutation = useCreateBusinessType();
@@ -110,53 +107,31 @@ function BusinessTypesSettingsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 px-4">
-      <PageContainer size="lg">
-        {/* Header */}
-        <div className="flex items-center justify-between gap-4 mb-8">
-          <div className="flex items-center gap-4">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => router.push("/settings")}
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-            <div>
-              <h1 className="text-2xl font-semibold">
-                {t("settings.businessTypes.title", {
-                  defaultValue: "Business Types",
-                })}
-              </h1>
-              <p className="text-gray-500 text-sm">
-                {t("settings.businessTypes.description", {
-                  defaultValue: "Manage the list of business types available across the platform",
-                })}
-              </p>
-            </div>
-          </div>
-          <Button onClick={openCreateDialog}>
-            <Plus className="h-4 w-4" />
-            {t("settings.businessTypes.add", { defaultValue: "Add Business Type" })}
-          </Button>
-        </div>
+    <div>
+      {/* Title and description come from the settings dialog's header; this
+          row only carries the section's own action. */}
+      <div className="mb-4 flex justify-end">
+        <Button onClick={openCreateDialog}>
+          <Plus className="h-4 w-4" />
+          {t("settings.businessTypes.add", { defaultValue: "Add Business Type" })}
+        </Button>
+      </div>
 
-        <DataTable
-          columns={createBusinessTypesColumns({
-            onEdit: openEditDialog,
-            onDelete: (id, name) => setDeleteTarget({ id, name }),
-          })}
-          data={businessTypes}
-          enableGlobalSearch={true}
-          searchPlaceholder={
-            t("table.search") +
-            " " +
-            t("settings.businessTypes.title", { defaultValue: "Business Types" }) +
-            "..."
-          }
-          isLoading={isLoading}
-        />
-      </PageContainer>
+      <DataTable
+        columns={createBusinessTypesColumns({
+          onEdit: openEditDialog,
+          onDelete: (id, name) => setDeleteTarget({ id, name }),
+        })}
+        data={businessTypes}
+        enableGlobalSearch={true}
+        searchPlaceholder={
+          t("table.search") +
+          " " +
+          t("settings.businessTypes.title", { defaultValue: "Business Types" }) +
+          "..."
+        }
+        isLoading={isLoading}
+      />
 
       {/* Create / Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -246,7 +221,7 @@ function BusinessTypesSettingsPage() {
   );
 }
 
-export default function Page() {
+export function BusinessTypesSettings() {
   return (
     <RoleGuard allowedRoles={["admin"]}>
       <BusinessTypesSettingsPage />

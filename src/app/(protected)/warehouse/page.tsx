@@ -33,6 +33,7 @@ import { useGetWarehouse, useListParcels } from "@/lib/hooks/useWarehouse";
 import { Permission } from "@/lib/rbac/permissions";
 import { WHUccBucket } from "@/lib/schema/warehouse.schema";
 import { cn } from "@/lib/utils";
+import { settingsHref } from "@/lib/hooks/useSettingsDialog";
 
 // The four UCC work queues, in the order operations reads them. Membership is
 // the server's `ucc_bucket` (status.py), never recomputed here:
@@ -141,9 +142,10 @@ export default function WarehouseHubPage() {
     },
     {
       key: "settings",
-      // Lives under the platform's /settings section, not this one — the card
-      // stays here because it's still where an operator looks for it.
-      href: "/settings/warehouse",
+      // Lives in the platform's settings dialog, not this section — the card
+      // stays here because it's still where an operator looks for it. Opens
+      // the dialog over this page rather than leaving it.
+      href: settingsHref("/warehouse", "warehouse"),
       icon: Settings,
       title: t("warehouse.hub.cards.settings"),
       description: t("warehouse.hub.cards.settingsDesc"),

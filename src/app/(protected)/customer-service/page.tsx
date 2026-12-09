@@ -32,6 +32,10 @@ export default function Page() {
       key: "status",
       label: t("table.status"),
       placeholder: t("table.allStatus"),
+      options: [
+        { label: t("status.active"), value: "active" },
+        { label: t("status.inactive"), value: "inactive" },
+      ],
     },
   ];
 

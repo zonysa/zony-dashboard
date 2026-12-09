@@ -118,6 +118,7 @@ export interface WHAddress {
 
 export interface WHParcel {
   id: string;
+  warehouse_id?: number;
   barcode: string;
   tracking_ref: string | null;
   recipient_name: string;

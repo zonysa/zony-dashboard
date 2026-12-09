@@ -20,6 +20,21 @@ export const columns = () => {
       filterFn: "includesString",
     },
     {
+      accessorKey: "name",
+      header: t("table.zoneName") || "Zone",
+      cell: ({ row }) => (
+        <div className="flex flex-col">
+          <span className="font-medium">{row.original.name}</span>
+          {!row.original.boundaries && (
+            <span className="text-xs text-muted-foreground">
+              {t("zones.noArea")}
+            </span>
+          )}
+        </div>
+      ),
+      filterFn: "includesString",
+    },
+    {
       accessorKey: "city_name",
       header: t("table.city") || "City",
       cell: ({ row }) => {

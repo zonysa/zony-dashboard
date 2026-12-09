@@ -63,6 +63,7 @@ import {
   useGetParcel,
   useGetParcelEvents,
   useGetWHParcelMessages,
+  useGetZones as useGetWarehouseZones,
   useResendCode,
   useVoidEvent,
 } from "@/lib/hooks/useWarehouse";
@@ -126,12 +127,21 @@ export default function WarehouseParcelDetailPage() {
   const { warehouseId } = useResolvedWarehouseId();
   const { data: couriersData } = useGetCouriers(warehouseId);
   const couriers = couriersData?.couriers ?? [];
+  // The parcel's zone is one of its warehouse's delivery areas — name it
+  const { data: warehouseZones } = useGetWarehouseZones(
+    parcelRes?.parcel?.warehouse_id ?? null,
+  );
 
   if (!parcelId) {
     notFound();
   }
 
   const parcel = parcelRes?.parcel;
+  const parcelZoneName =
+    parcel?.zone_id != null
+      ? (warehouseZones?.zones.find((z) => z.id === parcel.zone_id)?.name ??
+        `#${parcel.zone_id}`)
+      : "—";
   const events = eventsRes?.events ?? [];
 
   // Which event ids are already voided, so the void action can be hidden for
@@ -371,7 +381,7 @@ export default function WarehouseParcelDetailPage() {
                     )}
                     {field(
                       t("warehouseParcel.fields.zone"),
-                      parcel.zone_id != null ? String(parcel.zone_id) : "—",
+                      parcelZoneName,
                     )}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

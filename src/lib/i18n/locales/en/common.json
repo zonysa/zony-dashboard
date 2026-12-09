@@ -9,7 +9,8 @@
     "createSupervisor": "Create Supervisor",
     "createCustomerService": "Create Customer Service",
     "createCourier": "Create Courier",
-    "createParcel": "Create Parcel"
+    "createParcel": "Create Parcel",
+    "moreCreateOptions": "More create options"
   },
   "common": {
     "save": "Save",
@@ -362,6 +363,13 @@
   },
   "settings": {
     "title": "Settings",
+    "nav": {
+      "language": "Language",
+      "kpis": "KPIs",
+      "businessTypes": "Business types",
+      "warehouse": "Warehouse",
+      "content": "Site content"
+    },
     "languagePreferences": "Language Preferences",
     "languageDescription": "Choose your preferred language for the interface",
     "language": "Interface Language",
@@ -604,7 +612,11 @@
     "email": "Email",
     "phone": "Phone",
     "assignSelected": "Assign Selected",
-    "assigning": "يتم التعيين"
+    "assigning": "يتم التعيين",
+    "noBoundary": "This zone has no area drawn yet.",
+    "editZone": "Edit zone",
+    "drawBoundary": "Draw area",
+    "noArea": "No area drawn"
   },
   "reportsAnalytics": {
     "title": "Reports Analytics"
@@ -614,7 +626,14 @@
     "dashboard": "Dashboard",
     "parcels": "Parcels",
     "partners": "Partners",
-    "settings": "Settings"
+    "settings": "Settings",
+    "sections": {
+      "operations": "Operations",
+      "warehouse": "Warehouse",
+      "network": "Network",
+      "customers": "Customers",
+      "admin": "Admin"
+    }
   },
   "form": {
     "required": "This field is required",
@@ -648,6 +667,8 @@
       "newCity": "New City",
       "newDistrict": "New District",
       "pickFromMap": "Pick From Map",
+      "findingAddress": "Finding address...",
+      "clearLocation": "Clear location",
       "verify": "Verify",
       "verifying": "Verifying...",
       "generatePassword": "Generate password",
@@ -661,7 +682,20 @@
       "invalidCoordinates": "Enter valid coordinates (e.g. 24.7136, 46.6753) or a Google Maps link",
       "coordinatesRequired": "Location is required — enter coordinates, a Google Maps link, or pick from the map",
       "nationalAddressNotFound": "Couldn't find that address — try again or pick your location on the map",
-      "rolesUnavailable": "Roles haven't loaded yet — please try again in a moment"
+      "addressRequired": "Address is required",
+      "addressTooLong": "Address must be 255 characters or fewer",
+      "cityRequired": "City is required",
+      "nameRequired": "Name is required",
+      "descriptionRequired": "Description is required",
+      "invalidEmail": "Invalid email address",
+      "nationalAddressLength": "National address code must be 8 characters",
+      "mustBePositive": "Must be greater than 0",
+      "dimensionsTogether": "Provide length, width and height together",
+      "rolesUnavailable": "Roles haven't loaded yet — please try again in a moment",
+      "zonePolygonRequired": "Draw the zone's area on the map",
+      "zoneNameRequired": "Zone name must be at least 2 characters",
+      "zoneNameTooLong": "Zone name can be at most 30 characters",
+      "zoneCityRequired": "Select the zone's city"
     },
     "doubleCheck": {
       "label": "I confirm that all bank account details are correct",
@@ -724,6 +758,8 @@
       "optional": "(Optional)",
       "name": "Name",
       "coordinates": "Coordinates",
+      "chooseFromMap": "Choose from map",
+      "locationSelected": "Location selected on map",
       "pickupPeriod": "Pickup Period",
       "description": "Description",
       "size": "Size",
@@ -908,7 +944,7 @@
     },
     "createZone": {
       "title": "Create New Zone",
-      "description": "Make changes to your profile here. Click save when done.",
+      "description": "Name the zone and draw its area on the map — the city is detected from the area.",
       "success": "Zone {name} created successfully"
     },
     "coordinatePicker": {
@@ -920,6 +956,11 @@
       "searchResults": "Search Results",
       "noResults": "No results found",
       "pickupPoints": "Pickup Points",
+      "openNow": "Open now",
+      "closedNow": "Closed now",
+      "closedToday": "Closed today",
+      "opensAt": "Opens {{time}}",
+      "until": "until {{time}}",
       "useCurrentLocation": "Use my current location",
       "locationError": "Unable to get your current location"
     },
@@ -945,6 +986,10 @@
     "createBranch": {
       "success": "Branch {name} created successfully",
       "error": "Error submitting registration. Please try again."
+    },
+    "editZone": {
+      "title": "Edit Zone",
+      "description": "Rename the zone or redraw its area — the city follows the area."
     }
   },
   "auth": {
@@ -1173,7 +1218,13 @@
       "extendReceiptTime": "To extend the receipt time, click below:",
       "noCourierAssigned": "No courier assigned yet",
       "noDocuments": "No documents available",
-      "responsibleUpdated": "Responsible person updated successfully"
+      "responsibleUpdated": "Responsible person updated successfully",
+      "noLocation": "There is no location for this branch",
+      "nameLength": "Name must be {{min}}–{{max}} characters",
+      "addressLength": "Address must be {{max}} characters or fewer",
+      "hoursIncomplete": "Set the opening and closing time for every open day",
+      "bankFieldsTooLong": "Holder name max 50, account number max 20, IBAN max 34 characters",
+      "payoutInvalid": "Payout per parcel must be a whole number of 0 or more"
     }
   },
   "notFound": {
@@ -2435,5 +2486,41 @@
     "masked": "Delivery code is hidden. Show it only when you need it.",
     "hiddenSent": "The delivery code was sent to the customer. Clerks don't see it at this warehouse.",
     "hiddenNotSent": "The text to the customer failed, and clerks can't see the code here. Ask a supervisor to resend the code from the parcel page."
+  },
+  "zonePicker": {
+    "search": "Search for a place…",
+    "draw": "Draw zone",
+    "drawHint": "Click on the map to place the zone's corners. Click the first point or press Finish to close the shape.",
+    "vertices_one": "{{count}} point",
+    "vertices_other": "{{count}} points",
+    "clear": "Clear",
+    "area": "Zone area",
+    "areaHint": "Draw the zone on the map. Other zones are shown dashed with their names.",
+    "detectingCity": "Detecting city…",
+    "autoDetected": "auto-detected",
+    "changeCity": "Change",
+    "useDetected": "Use detected city",
+    "cityNotDetected": "Couldn't detect the city for this area — pick it below.",
+    "drawFirst": "Draw the zone to detect its city",
+    "finish": "Finish",
+    "undoPoint": "Undo point",
+    "editPoints": "Edit points",
+    "doneEditing": "Done",
+    "editHint": "Drag the points to reshape the zone. Click a midpoint to add a point, click a point to remove it.",
+    "stepArea": "Draw area",
+    "stepDetails": "Details",
+    "next": "Next",
+    "back": "Back",
+    "areaSummary": "Area",
+    "redraw": "Change area",
+    "drawToContinue": "Draw the zone's area to continue",
+    "searchDistricts": "Search districts…",
+    "districtsSelected": "{{selected}} of {{total}} selected",
+    "selectAllFree": "Select all unassigned",
+    "districtMoves": "Already in another zone — ticking it moves it to this one",
+    "searchCities": "Search cities…",
+    "noCities": "No city found",
+    "optional": "optional",
+    "showSelectedOnly": "Show only the selected districts"
   }
 }

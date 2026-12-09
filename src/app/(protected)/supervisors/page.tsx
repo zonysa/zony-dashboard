@@ -3,9 +3,10 @@
 import { DataTable } from "@/components/tables/data-table";
 import { columns } from "@/components/tables/columns/supervisors-columns";
 import { useGetUsers } from "@/lib/hooks/useUsers";
-import { useGetCities } from "@/lib/hooks/useCity";
-import { useGetZones } from "@/lib/hooks/useZone";
-import { useGetDistricts } from "@/lib/hooks/useDistrict";
+import {
+  nextLocationFilters,
+  useLocationFilterOptions,
+} from "@/lib/hooks/useLocationFilterOptions";
 import { useTranslation } from "@/lib/hooks/useTranslation";
 import { useState } from "react";
 import { userFilterOptions } from "@/lib/schema/user.schema";
@@ -30,31 +31,8 @@ export default function Page() {
     search: debouncedSearch,
   });
 
-  const { data: cities } = useGetCities();
-  const { data: zones } = useGetZones();
-  const { data: districts } = useGetDistricts();
-
-  // Map cities, zones, and districts to filter options
-  const cityOptions = cities?.cities
-    .filter((city) => city.id !== undefined)
-    .map((city) => ({
-      label: city.name,
-      value: city.name,
-    })) || [];
-
-  const zoneOptions = zones?.zones
-    .filter((zone) => zone.id !== undefined)
-    .map((zone) => ({
-      label: zone.name,
-      value: zone.name,
-    })) || [];
-
-  const districtOptions = districts?.districts
-    .filter((district) => district.id !== undefined)
-    .map((district) => ({
-      label: district.name,
-      value: district.name,
-    })) || [];
+  const { cityOptions, zoneOptions, districtOptions } =
+    useLocationFilterOptions({ city: filters.city, zone: filters.zone });
 
   const filterConfigs = [
     {
@@ -75,15 +53,26 @@ export default function Page() {
       placeholder: t("table.allDistricts") || "All Districts",
       options: districtOptions,
     },
+    {
+      key: "status",
+      label: t("table.status"),
+      placeholder: t("table.allStatus"),
+      options: [
+        { label: t("status.active"), value: "active" },
+        { label: t("status.inactive"), value: "inactive" },
+      ],
+    },
   ];
 
   const handleFilterChange = (newFilters: Record<string, string>) => {
-    setFilters((prev) => ({
-      ...prev,
-      city: newFilters.city || undefined,
-      zone: newFilters.zone || undefined,
-      district: newFilters.district || undefined,
-    }));
+    setFilters((prev) =>
+      nextLocationFilters(prev, newFilters, [
+        "city",
+        "zone",
+        "district",
+        "status",
+      ]),
+    );
   };
 
   const handleSearchChange = (searchValue: string) => {

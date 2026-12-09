@@ -6,6 +6,7 @@ import { useTranslation } from "@/lib/hooks/useTranslation";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Eye, Pencil, Trash2 } from "lucide-react";
+import { ZoneLinks } from "@/components/zone/ZoneLinks";
 
 interface CourierColumnsProps {
   /**
@@ -44,6 +45,13 @@ export const columns = ({ onEdit, onDelete }: CourierColumnsProps = {}) => {
         const email = row.getValue("email") as string;
         return <div className="font-medium">{email}</div>;
       },
+      filterFn: "includesString",
+    },
+    {
+      id: "zones",
+      accessorFn: (u) => (u.zones ?? []).map((z) => z.name).join(" "),
+      header: t("table.zone") || "Zone",
+      cell: ({ row }) => <ZoneLinks zones={row.original.zones} />,
       filterFn: "includesString",
     },
     {

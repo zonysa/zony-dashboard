@@ -93,6 +93,7 @@ export const branchSchema = z.object({
   total_parcels: z.number().int(),
   updated_at: z.string(),
   zone_id: z.number().int(),
+  zone_name: z.string().nullable().optional(),
 });
 
 // Enum Schemas
@@ -221,6 +222,15 @@ export interface CreateBranchRequest {
   zone_id: number | string | null;
   responsible_id: string;
 }
+
+// PATCH /pudos/{id}: any create field, plus the status (which the create
+// request leaves to the backend default).
+export const PUDO_STATUSES = ["active", "inactive", "suspended"] as const;
+export type PudoStatus = (typeof PUDO_STATUSES)[number];
+
+export type UpdateBranchRequest = Partial<CreateBranchRequest> & {
+  status?: PudoStatus;
+};
 
 // Exported Types
 

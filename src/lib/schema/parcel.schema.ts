@@ -348,22 +348,27 @@ export const parcelSchema = z.object({
 
 // Sender/receiver party schemas (Bosta-style personal + location blocks)
 export const partyPersonalSchema = z.object({
-  name: z.string().min(1, "Name is required"),
+  name: z.string().min(1, "forms.errors.nameRequired"),
   phone_number: saudiPhoneSchema,
   email: z
     .string()
-    .email("Invalid email address")
+    .email("forms.errors.invalidEmail")
     .optional()
     .or(z.literal("")),
 });
 
 // City and coordinates are required by the API. Zone is operational
-// metadata that customers don't set, so it's optional; address and the
-// National Address short code are optional too — the short code is just a
-// convenience that auto-fills the other fields.
+// metadata that customers don't set, so it's optional. Address is required.
+// The National Address short code is optional — it's just a convenience that
+// auto-fills the other fields.
 export const partyLocationSchema = z.object({
-  address: z.string().max(255).optional(),
-  city: z.string().min(1, "City is required"),
+  // Messages are i18n keys — FormMessage translates them
+  address: z
+    .string()
+    .trim()
+    .min(1, "forms.errors.addressRequired")
+    .max(255, "forms.errors.addressTooLong"),
+  city: z.string().min(1, "forms.errors.cityRequired"),
   zone: z.string().optional(),
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
@@ -371,7 +376,7 @@ export const partyLocationSchema = z.object({
     .string()
     .optional()
     .refine((v) => !v || v.length === 8, {
-      message: "National address code must be 8 characters",
+      message: "forms.errors.nationalAddressLength",
     }),
   district: z.string().optional(),
   postal_code: z.string().optional(),
@@ -390,9 +395,9 @@ export const parcelPartySchema = z.object({
 // three are required together — mirrors the backend's DimensionsSchema.
 export const dimensionsSchema = z
   .object({
-    length: z.number().positive("Length must be greater than 0").optional(),
-    width: z.number().positive("Width must be greater than 0").optional(),
-    height: z.number().positive("Height must be greater than 0").optional(),
+    length: z.number().positive("forms.errors.mustBePositive").optional(),
+    width: z.number().positive("forms.errors.mustBePositive").optional(),
+    height: z.number().positive("forms.errors.mustBePositive").optional(),
     unit: z.enum(["cm", "in"]).optional(),
   })
   .refine(
@@ -403,20 +408,20 @@ export const dimensionsSchema = z
       return provided.length === 0 || provided.length === 3;
     },
     {
-      message: "Provide length, width and height together",
+      message: "forms.errors.dimensionsTogether",
       path: ["length"],
     },
   );
 
 export const parcelContentSchema = z.object({
-  description: z.string().min(1, "Description is required"),
+  description: z.string().min(1, "forms.errors.descriptionRequired"),
   size: z.enum(["small", "medium", "large", "extra_large"]).optional(),
   quantity: z
     .number()
     .int()
-    .positive("Quantity must be a positive integer")
+    .positive("forms.errors.mustBePositive")
     .optional(),
-  weight: z.number().positive("Weight must be greater than 0").optional(),
+  weight: z.number().positive("forms.errors.mustBePositive").optional(),
   dimensions: dimensionsSchema.optional(),
 });
 

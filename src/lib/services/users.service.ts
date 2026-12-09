@@ -32,7 +32,7 @@ export const getUsers = async (
   if (filters?.status) params.append("status", filters.status);
   if (filters?.search) params.append("search", filters.search);
   if (filters?.page) params.append("page", filters.page.toString());
-  if (filters?.limit) params.append("limit", filters.limit.toString());
+  if (filters?.limit) params.append("per_page", filters.limit.toString());
 
   return apiCall({
     method: "GET",

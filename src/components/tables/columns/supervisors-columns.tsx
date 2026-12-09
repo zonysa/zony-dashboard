@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { UserDetails } from "@/lib/schema/user.schema";
 import { useTranslation } from "@/lib/hooks/useTranslation";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ZoneLinks } from "@/components/zone/ZoneLinks";
 
 export const columns = () => {
   // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -49,26 +49,10 @@ export const columns = () => {
       filterFn: "equalsString",
     },
     {
-      accessorKey: "zone",
+      id: "zones",
+      accessorFn: (u) => (u.zones ?? []).map((z) => z.name).join(" "),
       header: t("table.zone") || "Zone",
-      cell: ({ row }) => {
-        const zone = row.getValue("zone") as string;
-        const zoneId = row.original.zone_id;
-
-        if (!zone) return <div className="text-sm text-muted-foreground">-</div>;
-
-        if (!zoneId) return <div className="text-sm">{zone}</div>;
-
-        return (
-          <Link
-            href={`/zones/${zoneId}`}
-            className="flex items-center gap-1 text-sm hover:text-primary transition-colors group"
-          >
-            <span>{zone}</span>
-            <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-          </Link>
-        );
-      },
+      cell: ({ row }) => <ZoneLinks zones={row.original.zones} />,
       filterFn: "includesString",
     },
     {

@@ -154,15 +154,27 @@ export function EditCourierSheet({
   async function onSubmit(values: EditCourierData) {
     if (!userId) return;
     try {
+      const phone = values.phone_number
+        ? toOptionalE164SaudiPhone(values.phone_number)
+        : undefined;
+      // Only changed fields are sent: the backend's email/username/phone
+      // uniqueness checks don't exclude this courier, so resending an
+      // unchanged value is rejected as "already taken".
+      // Blank username/phone means "leave as is", not "clear it": the backend
+      // requires a username, and an empty phone would become a bare "+966".
       await updateUser.mutateAsync({
-        first_name: values.first_name,
-        last_name: values.last_name,
-        email: values.email,
-        // Blank means "leave as is", not "clear it": the backend requires a
-        // username, and an empty phone would become a bare "+966".
-        ...(values.username ? { username: values.username } : {}),
-        ...(values.phone_number
-          ? { phone_number: toOptionalE164SaudiPhone(values.phone_number) }
+        ...(values.first_name !== (user?.first_name ?? "")
+          ? { first_name: values.first_name }
+          : {}),
+        ...(values.last_name !== (user?.last_name ?? "")
+          ? { last_name: values.last_name }
+          : {}),
+        ...(values.email !== (user?.email ?? "") ? { email: values.email } : {}),
+        ...(values.username && values.username !== user?.username
+          ? { username: values.username }
+          : {}),
+        ...(phone && phone !== user?.phone_number
+          ? { phone_number: phone }
           : {}),
         ...(values.password ? { password: values.password } : {}),
       });

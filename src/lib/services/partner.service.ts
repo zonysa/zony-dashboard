@@ -4,7 +4,6 @@ import {
   GetPartnerRes,
   GetPartnersRes,
   partnerFilterOptions,
-  PartnerFormData,
 } from "../schema/partner.schema";
 import { apiCall } from "./apiClient";
 
@@ -27,7 +26,7 @@ export const getPartners = async (
   if (filters?.status) params.append("status", filters.status);
   if (filters?.search) params.append("search", filters.search);
   if (filters?.page) params.append("page", filters.page.toString());
-  if (filters?.limit) params.append("limit", filters.limit.toString());
+  if (filters?.limit) params.append("per_page", filters.limit.toString());
 
   return apiCall({
     method: "GET",
@@ -56,7 +55,7 @@ export const getPartnerBranches = async (
 // Update Partner by ID
 export const updatetPartner = async (
   id: string,
-  data: Partial<PartnerFormData>
+  data: Partial<CreatePartnerRequest>
 ) => {
   return apiCall({
     method: "PATCH",

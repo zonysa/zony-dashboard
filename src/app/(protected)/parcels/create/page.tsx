@@ -265,7 +265,12 @@ function NormalParcelForm() {
     <>
       <Form {...form}>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          {/* Sticks under the app header (h-16 from sm up) so Save/Cancel stay
+              reachable on this long form. The outer strip bleeds over the page
+              padding so scrolled content doesn't peek out at its sides; the
+              inner box carries the border */}
+          <div className="mb-6 bg-background sm:sticky sm:top-16 sm:z-30 sm:-mx-6 sm:px-6 sm:py-3">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card px-4 py-3 shadow-sm">
             <div>
               <h1 className="text-xl font-semibold text-foreground">
                 {t("dialogs.createParcel.title")}
@@ -289,6 +294,7 @@ function NormalParcelForm() {
                   : t("forms.actions.save")}
               </Button>
             </div>
+          </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

@@ -38,9 +38,11 @@ export function useCreateDistrict() {
 // Get Cities Hook
 export function useGetDistricts(
   cityId?: number,
-  filters?: GetDistrictsFilter
+  filters?: GetDistrictsFilter,
+  options?: { enabled?: boolean }
 ) {
   return useQuery<GetDistrictsRes>({
+    enabled: options?.enabled ?? true,
     queryKey: districtKeys.list(
       `${cityId?.toString() || ""}:${JSON.stringify(filters) || ""}`
     ),

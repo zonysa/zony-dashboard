@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+import { ChevronDown, type LucideIcon } from "lucide-react";
+
 import {
   Collapsible,
   CollapsibleContent,
@@ -11,147 +13,140 @@ import {
 import {
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarMenu,
-  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { useTranslation } from "@/lib/hooks/useTranslation";
-
-import { ChevronRight, type LucideIcon } from "lucide-react";
-
-export interface NavSubItem {
-  title: string;
-  url: string;
-}
 
 export interface NavItem {
   title: string;
   url: string;
-  icon?: LucideIcon;
-  items?: NavSubItem[];
+  icon: LucideIcon;
 }
+
+export interface NavSection {
+  id: string;
+  label: string;
+  items: NavItem[];
+}
+
+const COLLAPSED_SECTIONS_KEY = "sidebar-collapsed-sections";
 
 /**
  * Which nav url the current pathname belongs to.
  *
- * Longest match wins, so a nested route lights up the section it lives in
+ * Longest match wins, so a nested route lights up the page it lives under
  * (`/parcels/create` keeps "Parcels" active) without a shorter sibling stealing
- * it — `/warehouse/courier` has its own top-level entry and must not light up
- * the `/warehouse` group. "/" is exact-only, or it would match everything.
+ * it — `/warehouse/courier` must light up its own entry, not the `/warehouse`
+ * hub. "/" is exact-only, or it would match everything.
  */
-function findActiveUrl(items: NavItem[], pathname: string): string | undefined {
-  return items
-    .flatMap((item) => [item.url, ...(item.items?.map((sub) => sub.url) ?? [])])
+function findActiveUrl(sections: NavSection[], pathname: string): string | undefined {
+  return sections
+    .flatMap((section) => section.items.map((item) => item.url))
     .filter((url) =>
       url === "/" ? pathname === "/" : pathname === url || pathname.startsWith(`${url}/`),
     )
     .sort((a, b) => b.length - a.length)[0];
 }
 
-export function NavMain({ items }: { items: NavItem[] }) {
+/**
+ * Which sections the user has folded away, remembered across visits.
+ *
+ * Read after mount rather than in the state initializer: the server render
+ * can't see localStorage, so reading it up front would make the first client
+ * render disagree with the HTML and trip a hydration mismatch.
+ */
+function useCollapsedSections() {
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+
+  useEffect(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem(COLLAPSED_SECTIONS_KEY) ?? "[]");
+      if (Array.isArray(stored)) setCollapsed(stored.filter((id) => typeof id === "string"));
+    } catch {
+      // A corrupt value just means every section starts open.
+    }
+  }, []);
+
+  const setSectionOpen = useCallback((id: string, open: boolean) => {
+    setCollapsed((prev) => {
+      const next = open ? prev.filter((s) => s !== id) : [...new Set([...prev, id])];
+      localStorage.setItem(COLLAPSED_SECTIONS_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
+  return { collapsed, setSectionOpen };
+}
+
+export function NavMain({ sections }: { sections: NavSection[] }) {
   const pathname = usePathname();
   const { isRTL } = useTranslation();
+  const { state, isMobile } = useSidebar();
+  const { collapsed, setSectionOpen } = useCollapsedSections();
 
-  const activeUrl = useMemo(() => findActiveUrl(items, pathname), [items, pathname]);
+  const activeUrl = useMemo(() => findActiveUrl(sections, pathname), [sections, pathname]);
+  const activeSectionId = sections.find((s) => s.items.some((i) => i.url === activeUrl))?.id;
+
+  // Landing on a page inside a folded section unfolds it, so the highlighted
+  // item is never hidden. Folding it again while there sticks until you leave.
+  useEffect(() => {
+    if (activeSectionId) setSectionOpen(activeSectionId, true);
+  }, [activeSectionId, setSectionOpen]);
+
+  // Collapsed to icons, the section headings are hidden and can't be clicked,
+  // so a folded section would be unreachable: show every item instead.
+  const iconOnly = state === "collapsed" && !isMobile;
   const tooltipSide = isRTL ? "left" : "right";
 
   return (
-    <SidebarGroup>
-      <SidebarGroupContent className="flex flex-col gap-2">
-        <SidebarMenu className="gap-4">
-          {items.map((item) =>
-            item.items?.length ? (
-              <NavGroupItem
-                key={item.title}
-                item={item}
-                activeUrl={activeUrl}
-                tooltipSide={tooltipSide}
-              />
-            ) : (
-              <SidebarMenuItem key={item.title}>
-                <SidebarMenuButton
-                  asChild
-                  isActive={item.url === activeUrl}
-                  tooltip={{ children: item.title, side: tooltipSide }}
-                >
-                  <Link href={item.url}>
-                    {item.icon && <item.icon />}
-                    <span>{item.title}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ),
-          )}
-        </SidebarMenu>
-      </SidebarGroupContent>
-    </SidebarGroup>
-  );
-}
-
-function NavGroupItem({
-  item,
-  activeUrl,
-  tooltipSide,
-}: {
-  item: NavItem;
-  activeUrl?: string;
-  tooltipSide: "left" | "right";
-}) {
-  const containsActive =
-    item.url === activeUrl || !!item.items?.some((sub) => sub.url === activeUrl);
-
-  const [open, setOpen] = useState(containsActive);
-
-  // Navigating into the section from elsewhere shouldn't leave the group you're
-  // standing in collapsed — `defaultOpen` alone only covers the mount case.
-  // Collapsing it by hand while inside still sticks until you leave and return.
-  useEffect(() => {
-    if (containsActive) setOpen(true);
-  }, [containsActive]);
-
-  return (
-    <Collapsible asChild open={open} onOpenChange={setOpen} className="group/collapsible">
-      <SidebarMenuItem>
-        {/* The label navigates to the section root; only the chevron toggles.
-            Making the whole row a toggle would leave the hub page unreachable
-            from the sidebar. */}
-        <SidebarMenuButton
-          asChild
-          isActive={item.url === activeUrl}
-          tooltip={{ children: item.title, side: tooltipSide }}
-          className="pe-8"
-        >
-          <Link href={item.url}>
-            {item.icon && <item.icon />}
-            <span>{item.title}</span>
-          </Link>
-        </SidebarMenuButton>
-
-        <CollapsibleTrigger asChild>
-          <SidebarMenuAction className="rtl:left-1 rtl:right-auto">
-            <ChevronRight className="transition-transform group-data-[state=open]/collapsible:rotate-90 rtl:-scale-x-100" />
-            <span className="sr-only">{item.title}</span>
-          </SidebarMenuAction>
-        </CollapsibleTrigger>
-
-        <CollapsibleContent>
-          <SidebarMenuSub className="rtl:border-l-0 rtl:border-r">
-            {item.items?.map((sub) => (
-              <SidebarMenuSubItem key={sub.url}>
-                <SidebarMenuSubButton asChild isActive={sub.url === activeUrl}>
-                  <Link href={sub.url}>
-                    <span>{sub.title}</span>
-                  </Link>
-                </SidebarMenuSubButton>
-              </SidebarMenuSubItem>
-            ))}
-          </SidebarMenuSub>
-        </CollapsibleContent>
-      </SidebarMenuItem>
-    </Collapsible>
+    <>
+      {sections.map((section) => {
+        const open = iconOnly || !collapsed.includes(section.id);
+        return (
+          <Collapsible
+            key={section.id}
+            open={open}
+            onOpenChange={(next) => setSectionOpen(section.id, next)}
+            className="group/section"
+          >
+            <SidebarGroup className="py-1">
+              <SidebarGroupLabel
+                asChild
+                className="group-data-[collapsible=icon]:pointer-events-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground uppercase tracking-wide"
+              >
+                <CollapsibleTrigger className="w-full cursor-pointer">
+                  {section.label}
+                  <ChevronDown className="ms-auto transition-transform group-data-[state=closed]/section:-rotate-90 rtl:group-data-[state=closed]/section:rotate-90" />
+                </CollapsibleTrigger>
+              </SidebarGroupLabel>
+              <CollapsibleContent>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    {section.items.map((item) => (
+                      <SidebarMenuItem key={item.url}>
+                        <SidebarMenuButton
+                          asChild
+                          isActive={item.url === activeUrl}
+                          tooltip={{ children: item.title, side: tooltipSide }}
+                        >
+                          <Link href={item.url}>
+                            <item.icon />
+                            <span>{item.title}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    ))}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </CollapsibleContent>
+            </SidebarGroup>
+          </Collapsible>
+        );
+      })}
+    </>
   );
 }

@@ -7,9 +7,9 @@ import { useAuthStore } from "@/lib/stores/auth-store";
 
 import {
   BranchFilterOptions,
-  CreateBranchRequest,
   GetBranchesRes,
   GetBranchRes,
+  UpdateBranchRequest,
 } from "@/lib/schema/branch.schema";
 import {
   createBranch,
@@ -125,7 +125,7 @@ export function useUpdateBranch() {
       data,
     }: {
       id: string;
-      data: Partial<CreateBranchRequest>;
+      data: UpdateBranchRequest;
     }) => updaetBranch(id, data),
     onSuccess: (_, variables) => {
       toast.success("Branch updated successfully");

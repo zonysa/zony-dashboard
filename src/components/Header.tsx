@@ -12,7 +12,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useRouter, usePathname } from "next/navigation";
-import { BellDot, Globe } from "lucide-react";
+import { BellDot, Globe, LogOut, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LocationDropDown } from "./ui/LocatoinDropdown";
 import NotificationsSheet from "./NotificationsSheet";
@@ -21,6 +21,16 @@ import CreateUserSheet from "./CreateUserSheet";
 import { useLanguage, useSetLanguage } from "@/lib/stores/user-preferences-store";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useUser } from "@/lib/stores/auth-store";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { LogoutDialog } from "./LogoutDialog";
+import { useGetZone } from "@/lib/hooks/useZone";
 
 interface BreadcrumbSegment {
   label: string;
@@ -34,7 +44,13 @@ function Header() {
   const [notificationsOpen, setNotificationsOpen] = useState<boolean>(false);
   const [showUserSheet, setShowUserSheet] = useState(false);
   const [userRoleName, setUserRoleName] = useState<string>("");
-  const { t } = useTranslation();
+  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
+  const { t, isRTL } = useTranslation();
+
+  // On a zone's page, name the zone in the breadcrumb instead of its id
+  // (the page has already loaded it, so this reads the cache)
+  const zoneCrumbId = pathname.match(/^\/zones\/(\d+)/)?.[1] ?? "";
+  const { data: crumbZone } = useGetZone(zoneCrumbId);
   const language = useLanguage();
   const setLanguage = useSetLanguage();
   const user = useUser();
@@ -59,7 +75,10 @@ function Header() {
 
     segments.forEach((segment, index) => {
       const href = "/" + segments.slice(0, index + 1).join("/");
-      const label = formatSegment(segment);
+      const label =
+        segments[0] === "zones" && index === 1 && crumbZone?.zone?.name
+          ? crumbZone.zone.name
+          : formatSegment(segment);
       const isLast = index === segments.length - 1;
 
       breadcrumbs.push({ label, href, isLast });
@@ -104,12 +123,6 @@ function Header() {
         return (
           <Button size="sm" onClick={() => router.push("/pudos/create")}>
             {t("buttons.addNewBranch")}
-          </Button>
-        );
-      case "/settings":
-        return (
-          <Button size="sm" onClick={() => console.log("Save settings")}>
-            {t("common.save")}
           </Button>
         );
       case "/parcels":
@@ -193,20 +206,52 @@ function Header() {
           width={22}
           height={22}
         />
-        <button
-          type="button"
-          onClick={() => router.push("/profile")}
-          className="cursor-pointer shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={userDisplayName || "Profile"}
-          title={userDisplayName}
-        >
-          <Avatar className="w-8 h-8 border border-gray-800">
-            <AvatarImage alt={userDisplayName} />
-            <AvatarFallback className="text-xs">
-              {userInitials || "U"}
-            </AvatarFallback>
-          </Avatar>
-        </button>
+        <DropdownMenu dir={isRTL ? "rtl" : "ltr"}>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="cursor-pointer shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label={userDisplayName || t("profile.title")}
+              title={userDisplayName}
+            >
+              <Avatar className="w-8 h-8 border border-gray-800">
+                <AvatarImage alt={userDisplayName} />
+                <AvatarFallback className="text-xs">
+                  {userInitials || "U"}
+                </AvatarFallback>
+              </Avatar>
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-56">
+            <DropdownMenuLabel className="font-normal">
+              <div className="grid text-sm leading-tight">
+                <span className="truncate font-medium">{userDisplayName}</span>
+                {user?.email && (
+                  <span className="truncate text-xs text-muted-foreground">
+                    {user.email}
+                  </span>
+                )}
+              </div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="cursor-pointer"
+              onSelect={() => router.push("/profile")}
+            >
+              <UserRound />
+              {t("profile.title")}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              className="cursor-pointer"
+              onSelect={() => setLogoutDialogOpen(true)}
+            >
+              <LogOut />
+              {t("logout.title")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
       <NotificationsSheet
         open={notificationsOpen}
@@ -216,6 +261,10 @@ function Header() {
         open={showUserSheet}
         onOpenChange={setShowUserSheet}
         userRoleName={userRoleName}
+      />
+      <LogoutDialog
+        open={logoutDialogOpen}
+        onOpenChange={setLogoutDialogOpen}
       />
     </header>
   );

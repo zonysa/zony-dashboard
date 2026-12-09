@@ -10,7 +10,8 @@
     "createCustomerService": "إنشاء خدمة عملاء",
     "createCourier": "إنشاء موصل",
     "createParcel": "إنشاء طرد",
-    "save": "حفظ"
+    "save": "حفظ",
+    "moreCreateOptions": "خيارات إنشاء أخرى"
   },
   "common": {
     "save": "حفظ",
@@ -363,6 +364,13 @@
   },
   "settings": {
     "title": "الإعدادات",
+    "nav": {
+      "language": "اللغة",
+      "kpis": "مؤشرات الأداء",
+      "businessTypes": "أنواع الأعمال",
+      "warehouse": "المستودع",
+      "content": "محتوى الموقع"
+    },
     "languagePreferences": "تفضيلات اللغة",
     "languageDescription": "اختر لغتك المفضلة للواجهة",
     "language": "لغة الواجهة",
@@ -605,7 +613,11 @@
     "email": "البريد الإلكتروني",
     "phone": "الهاتف",
     "assignSelected": "تعيين المحدد",
-    "assigning": "Assigning"
+    "assigning": "Assigning",
+    "noBoundary": "لم يتم رسم نطاق هذه المنطقة بعد.",
+    "editZone": "تعديل المنطقة",
+    "drawBoundary": "رسم النطاق",
+    "noArea": "لم يُرسم النطاق"
   },
   "reportsAnalytics": {
     "title": "التقارير والتحليلات"
@@ -615,7 +627,14 @@
     "dashboard": "لوحة التحكم",
     "parcels": "الطرود",
     "partners": "الشركاء",
-    "settings": "الإعدادات"
+    "settings": "الإعدادات",
+    "sections": {
+      "operations": "العمليات",
+      "warehouse": "المستودع",
+      "network": "الشبكة",
+      "customers": "العملاء",
+      "admin": "الإدارة"
+    }
   },
   "form": {
     "required": "هذا الحقل مطلوب",
@@ -649,6 +668,8 @@
       "newCity": "المدينة الجديدة",
       "newDistrict": "الحي الجديد",
       "pickFromMap": "اختر من الخريطة",
+      "findingAddress": "جاري تحديد العنوان...",
+      "clearLocation": "مسح الموقع",
       "verify": "تحقق",
       "verifying": "جاري التحقق...",
       "generatePassword": "توليد كلمة مرور",
@@ -662,7 +683,20 @@
       "invalidCoordinates": "أدخل إحداثيات صحيحة (مثال: 24.7136, 46.6753) أو رابط خرائط جوجل",
       "coordinatesRequired": "الموقع مطلوب — أدخل الإحداثيات أو رابط خرائط جوجل أو اختر من الخريطة",
       "nationalAddressNotFound": "تعذر العثور على هذا العنوان — حاول مرة أخرى أو اختر موقعك من الخريطة",
-      "rolesUnavailable": "لم يتم تحميل الأدوار بعد — يرجى المحاولة مرة أخرى بعد قليل"
+      "addressRequired": "العنوان مطلوب",
+      "addressTooLong": "يجب ألا يزيد العنوان عن 255 حرفًا",
+      "cityRequired": "المدينة مطلوبة",
+      "nameRequired": "الاسم مطلوب",
+      "descriptionRequired": "الوصف مطلوب",
+      "invalidEmail": "البريد الإلكتروني غير صالح",
+      "nationalAddressLength": "يجب أن يتكون رمز العنوان الوطني من 8 أحرف",
+      "mustBePositive": "يجب أن تكون القيمة أكبر من 0",
+      "dimensionsTogether": "أدخل الطول والعرض والارتفاع معًا",
+      "rolesUnavailable": "لم يتم تحميل الأدوار بعد — يرجى المحاولة مرة أخرى بعد قليل",
+      "zonePolygonRequired": "ارسم نطاق المنطقة على الخريطة",
+      "zoneNameRequired": "يجب ألا يقل اسم المنطقة عن حرفين",
+      "zoneNameTooLong": "يجب ألا يزيد اسم المنطقة عن 30 حرفاً",
+      "zoneCityRequired": "اختر مدينة المنطقة"
     },
     "doubleCheck": {
       "label": "أؤكد أن جميع بيانات الحساب البنكي صحيحة",
@@ -725,6 +759,8 @@
       "optional": "(اختياري)",
       "name": "الاسم",
       "coordinates": "الإحداثيات",
+      "chooseFromMap": "اختر من الخريطة",
+      "locationSelected": "تم تحديد الموقع على الخريطة",
       "pickupPeriod": "فترة الاستلام",
       "description": "الوصف",
       "size": "الحجم",
@@ -907,7 +943,7 @@
     },
     "createZone": {
       "title": "إنشاء منطقة جديدة",
-      "description": "قم بإجراء التغييرات هنا. انقر على حفظ عند الانتهاء.",
+      "description": "اكتب اسم المنطقة وارسم نطاقها على الخريطة — يتم تحديد المدينة من النطاق.",
       "success": "تم إنشاء المنطقة {name} بنجاح"
     },
     "coordinatePicker": {
@@ -919,6 +955,11 @@
       "searchResults": "نتائج البحث",
       "noResults": "لا توجد نتائج",
       "pickupPoints": "نقاط الاستلام",
+      "openNow": "مفتوح الآن",
+      "closedNow": "مغلق الآن",
+      "closedToday": "مغلق اليوم",
+      "opensAt": "يفتح {{time}}",
+      "until": "حتى {{time}}",
       "useCurrentLocation": "استخدام موقعي الحالي",
       "locationError": "تعذر الحصول على موقعك الحالي"
     },
@@ -944,6 +985,10 @@
         "saveChanges": "حفظ التغييرات",
         "cancel": "إلغاء"
       }
+    },
+    "editZone": {
+      "title": "تعديل المنطقة",
+      "description": "غيّر اسم المنطقة أو أعد رسم نطاقها — المدينة تتبع النطاق."
     }
   },
   "auth": {
@@ -1169,7 +1214,13 @@
       "extendReceiptTime": "لتمديد وقت الاستلام، انقر أدناه:",
       "noCourierAssigned": "لم يتم تعيين موصل بعد",
       "noDocuments": "لا توجد مستندات متاحة",
-      "responsibleUpdated": "تم تحديث بيانات الشخص المسؤول بنجاح"
+      "responsibleUpdated": "تم تحديث بيانات الشخص المسؤول بنجاح",
+      "noLocation": "لا يوجد موقع لهذا الفرع",
+      "nameLength": "يجب أن يتكون الاسم من {{min}} إلى {{max}} حرفًا",
+      "addressLength": "يجب ألا يزيد العنوان عن {{max}} حرفًا",
+      "hoursIncomplete": "حدد وقت الفتح والإغلاق لكل يوم عمل",
+      "bankFieldsTooLong": "الحد الأقصى: اسم صاحب الحساب 50 حرفًا، رقم الحساب 20، الآيبان 34",
+      "payoutInvalid": "يجب أن يكون المبلغ لكل طرد رقمًا صحيحًا يساوي 0 أو أكثر"
     }
   },
   "notFound": {
@@ -2431,5 +2482,45 @@
     "masked": "رمز التسليم مخفي. أظهره فقط عند الحاجة.",
     "hiddenSent": "تم إرسال رمز التسليم إلى العميل. لا يظهر الرمز لموظفي المستودع في هذا المستودع.",
     "hiddenNotSent": "فشل إرسال الرسالة إلى العميل، ولا يمكن لموظفي المستودع رؤية الرمز هنا. اطلب من المشرف إعادة إرسال الرمز من صفحة الطرد."
+  },
+  "zonePicker": {
+    "search": "ابحث عن مكان…",
+    "draw": "ارسم المنطقة",
+    "drawHint": "انقر على الخريطة لتحديد زوايا المنطقة. انقر على النقطة الأولى أو اضغط إنهاء لإغلاق الشكل.",
+    "vertices_zero": "{{count}} نقطة",
+    "vertices_one": "نقطة واحدة",
+    "vertices_two": "نقطتان",
+    "vertices_few": "{{count}} نقاط",
+    "vertices_many": "{{count}} نقطة",
+    "vertices_other": "{{count}} نقطة",
+    "clear": "مسح",
+    "area": "نطاق المنطقة",
+    "areaHint": "ارسم المنطقة على الخريطة. تظهر المناطق الأخرى بخط متقطع مع أسمائها.",
+    "detectingCity": "جارٍ تحديد المدينة…",
+    "autoDetected": "تم تحديدها تلقائياً",
+    "changeCity": "تغيير",
+    "useDetected": "استخدام المدينة المحددة",
+    "cityNotDetected": "تعذّر تحديد مدينة هذا النطاق — اخترها أدناه.",
+    "drawFirst": "ارسم المنطقة لتحديد مدينتها",
+    "finish": "إنهاء",
+    "undoPoint": "تراجع عن نقطة",
+    "editPoints": "تعديل النقاط",
+    "doneEditing": "تم",
+    "editHint": "اسحب النقاط لتغيير شكل المنطقة. انقر على نقطة المنتصف لإضافة نقطة، وانقر على نقطة لحذفها.",
+    "stepArea": "رسم النطاق",
+    "stepDetails": "التفاصيل",
+    "next": "التالي",
+    "back": "رجوع",
+    "areaSummary": "النطاق",
+    "redraw": "تغيير النطاق",
+    "drawToContinue": "ارسم نطاق المنطقة للمتابعة",
+    "searchDistricts": "ابحث عن حي…",
+    "districtsSelected": "تم اختيار {{selected}} من {{total}}",
+    "selectAllFree": "تحديد كل غير المخصصة",
+    "districtMoves": "تابع لمنطقة أخرى — اختياره ينقله إلى هذه المنطقة",
+    "searchCities": "ابحث عن مدينة…",
+    "noCities": "لا توجد مدينة",
+    "optional": "اختياري",
+    "showSelectedOnly": "عرض الأحياء المختارة فقط"
   }
 }

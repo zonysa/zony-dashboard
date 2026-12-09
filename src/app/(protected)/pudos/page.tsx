@@ -3,9 +3,11 @@
 import { branchColumns } from "@/components/tables/columns/branches-columns";
 import { DataTable } from "@/components/tables/data-table";
 import { useGetBranches } from "@/lib/hooks/useBranch";
-import { useGetCities } from "@/lib/hooks/useCity";
-import { useGetZones } from "@/lib/hooks/useZone";
-import { useGetDistricts } from "@/lib/hooks/useDistrict";
+import {
+  nextLocationFilters,
+  statusFilterOptions,
+  useLocationFilterOptions,
+} from "@/lib/hooks/useLocationFilterOptions";
 import { useTranslation } from "@/lib/hooks/useTranslation";
 import { Branch, BranchFilterOptions } from "@/lib/schema/branch.schema";
 import { Row } from "@tanstack/react-table";
@@ -18,38 +20,11 @@ import { Ban, CircleCheck, CirclePause, Store } from "lucide-react";
 export default function Page() {
   const [filters, setFilters] = useState<BranchFilterOptions>({});
   const { data: branches, isLoading } = useGetBranches(filters);
-  const { data: cities } = useGetCities();
-  const selectedCityId = cities?.cities.find(
-    (city) => city.name === filters.city
-  )?.id;
-  const { data: zones } = useGetZones(
-    selectedCityId ? { cityId: selectedCityId } : undefined
-  );
-  const { data: districts } = useGetDistricts();
   const columns = branchColumns();
   const { t } = useTranslation();
 
-  // Map cities, zones, and districts to filter options
-  const cityOptions = cities?.cities
-    .filter((city) => city.id !== undefined)
-    .map((city) => ({
-      label: city.name,
-      value: city.name,
-    })) || [];
-
-  const zoneOptions = zones?.zones
-    .filter((zone) => zone.id !== undefined)
-    .map((zone) => ({
-      label: zone.name,
-      value: zone.name,
-    })) || [];
-
-  const districtOptions = districts?.districts
-    .filter((district) => district.id !== undefined)
-    .map((district) => ({
-      label: district.name,
-      value: district.name,
-    })) || [];
+  const { cityOptions, zoneOptions, districtOptions } =
+    useLocationFilterOptions({ city: filters.city, zone: filters.zone });
 
   const filterConfigs = [
     {
@@ -74,6 +49,7 @@ export default function Page() {
       key: "status",
       label: t("table.status"),
       placeholder: t("table.allStatus"),
+      options: statusFilterOptions(branches?.stats, (s) => t(`status.${s}`, { defaultValue: s })),
     },
   ];
 
@@ -84,15 +60,16 @@ export default function Page() {
   };
 
   const handleFilterChange = (newFilters: Record<string, string>) => {
-    setFilters((prev) => {
-      const updated = { ...prev, ...newFilters };
-      // Zone options are scoped to the selected city, so a zone chosen
-      // under a previous city is no longer valid once the city changes.
-      if (newFilters.city !== undefined && newFilters.city !== prev.city) {
-        updated.zone = undefined;
-      }
-      return updated;
-    });
+    // Zone and district options are scoped to the applied city, so ones
+    // chosen under a previous city are dropped when the city changes.
+    setFilters((prev) =>
+      nextLocationFilters(prev, newFilters, [
+        "city",
+        "zone",
+        "district",
+        "status",
+      ]),
+    );
   };
 
   const handleSearchChange = (search: string) => {
