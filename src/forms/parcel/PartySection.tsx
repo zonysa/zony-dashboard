@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { MapPin } from "lucide-react";
+import { MapPin, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { UseFormReturn, useWatch } from "react-hook-form";
+import type { CoordinatePickMeta } from "@/components/CoordinatePickerDialog";
 
 const CoordinatePickerDialog = dynamic(
   () =>
@@ -35,12 +36,14 @@ import {
   useGeocodeCoordinates,
   useResolveShortAddress,
 } from "@/lib/hooks/useNationalAddress";
+import { useReverseGeocodeOsm } from "@/lib/hooks/useOsmGeocode";
 import { CityDetails } from "@/lib/schema/city.schema";
 import { ZoneDetails } from "@/lib/schema/zones.schema";
 import { ResolvedNationalAddress } from "@/lib/schema/nationalAddress.schema";
 import { useTranslation } from "@/lib/hooks/useTranslation";
 import { CreateParcelFormData } from "@/lib/schema/parcel.schema";
 import { cn } from "@/lib/utils";
+import { findCity as findCityByName, osmCityCandidates } from "@/lib/geo/matchCity";
 
 interface PartySectionProps {
   form: UseFormReturn<CreateParcelFormData>;
@@ -54,7 +57,7 @@ export const PartySection: React.FC<PartySectionProps> = ({
   prefix,
   hideZone = false,
 }) => {
-  const { t } = useTranslation();
+  const { t, isRTL } = useTranslation();
   const {
     control,
     setValue,
@@ -63,6 +66,11 @@ export const PartySection: React.FC<PartySectionProps> = ({
 
   const [selectedCityId, setSelectedCityId] = useState<number | null>(null);
   const [showCoordinatePicker, setShowCoordinatePicker] = useState(false);
+  // What the map button shows for the picked point: the PUDO / search
+  // result name, or the reverse-geocoded address — never raw coordinates
+  const [pickedPlaceLabel, setPickedPlaceLabel] = useState<string | null>(
+    null,
+  );
   const [nationalAddressError, setNationalAddressError] = useState<
     string | null
   >(null);
@@ -71,6 +79,7 @@ export const PartySection: React.FC<PartySectionProps> = ({
   const { data: zones } = useGetZones({ cityId: selectedCityId ?? undefined });
   const resolveShortAddress = useResolveShortAddress();
   const geocodeCoordinates = useGeocodeCoordinates();
+  const reverseGeocodeOsm = useReverseGeocodeOsm();
 
   const latitude = useWatch({ control, name: `${prefix}.location.latitude` });
   const longitude = useWatch({
@@ -82,10 +91,30 @@ export const PartySection: React.FC<PartySectionProps> = ({
     name: `${prefix}.location.short_address`,
   });
 
+  const findCity = (name?: string | null) =>
+    findCityByName(cities?.cities, name);
+
+  // Selects a city in the form; a change of city resets the zone, since
+  // zones are scoped to their city
+  const selectCity = (city: CityDetails) => {
+    if (form.getValues(`${prefix}.location.city`) !== city.name) {
+      setValue(`${prefix}.location.zone`, "");
+    }
+    setValue(`${prefix}.location.city`, city.name, { shouldValidate: true });
+    if (city.id != null) setSelectedCityId(city.id);
+  };
+
   // Fills in whatever the National Address API resolved — never clobbers
   // fields the resolution didn't return (e.g. it keeps zone untouched,
   // since gov "district" doesn't map to our operational zones).
-  const applyResolvedAddress = (resolved: ResolvedNationalAddress) => {
+  const applyResolvedAddress = (
+    resolved: ResolvedNationalAddress,
+    {
+      keepCoordinates = false,
+      keepCity = false,
+    }: { keepCoordinates?: boolean; keepCity?: boolean } = {},
+  ): { cityMatched: boolean } => {
+    let cityMatched = false;
     if (resolved.short_address) {
       setValue(`${prefix}.location.short_address`, resolved.short_address, {
         shouldValidate: true,
@@ -96,15 +125,12 @@ export const PartySection: React.FC<PartySectionProps> = ({
         shouldValidate: true,
       });
     }
-    if (resolved.city) {
-      const matchedCity = cities?.cities.find(
-        (c: CityDetails) =>
-          c.name.trim().toLowerCase() === resolved.city!.trim().toLowerCase(),
-      );
-      setValue(`${prefix}.location.city`, matchedCity?.name ?? resolved.city, {
-        shouldValidate: true,
-      });
-      if (matchedCity?.id != null) setSelectedCityId(matchedCity.id);
+    if (resolved.city && !keepCity) {
+      const matchedCity = findCity(resolved.city);
+      if (matchedCity) {
+        selectCity(matchedCity);
+        cityMatched = true;
+      }
     }
     if (resolved.district) {
       setValue(`${prefix}.location.district`, resolved.district);
@@ -121,7 +147,11 @@ export const PartySection: React.FC<PartySectionProps> = ({
         resolved.additional_number,
       );
     }
-    if (resolved.latitude != null && resolved.longitude != null) {
+    if (
+      !keepCoordinates &&
+      resolved.latitude != null &&
+      resolved.longitude != null
+    ) {
       setValue(`${prefix}.location.latitude`, resolved.latitude, {
         shouldValidate: true,
       });
@@ -129,6 +159,7 @@ export const PartySection: React.FC<PartySectionProps> = ({
         shouldValidate: true,
       });
     }
+    return { cityMatched };
   };
 
   const handleShortAddressBlur = () => {
@@ -156,7 +187,25 @@ export const PartySection: React.FC<PartySectionProps> = ({
     lat: number,
     lng: number,
     pudoId?: number,
+    meta?: CoordinatePickMeta,
   ) => {
+    const label = meta?.label;
+    setPickedPlaceLabel(label ?? null);
+    // A picked PUDO already knows its city — use it directly
+    const pudoCity =
+      cities?.cities.find((c: CityDetails) => c.id === meta?.cityId) ??
+      findCity(meta?.cityName);
+    if (pudoCity) selectCity(pudoCity);
+    // A picked PUDO is where the parcel goes — use its address unless one
+    // was already typed in
+    if (
+      meta?.address &&
+      !String(form.getValues(`${prefix}.location.address`) ?? "").trim()
+    ) {
+      setValue(`${prefix}.location.address`, meta.address, {
+        shouldValidate: true,
+      });
+    }
     setValue(`${prefix}.location.latitude`, lat, { shouldValidate: true });
     setValue(`${prefix}.location.longitude`, lng, { shouldValidate: true });
     // pudo_id is a single top-level field representing the receiver's
@@ -168,18 +217,95 @@ export const PartySection: React.FC<PartySectionProps> = ({
     setShowCoordinatePicker(false);
 
     // Map-pin fallback: reverse-geocode the picked point into a National
-    // Address. If it can't be resolved, the raw coordinates set above still
-    // stand — same graceful fallback as before this feature existed.
+    // Address. If it can't be resolved, OpenStreetMap fills in the city and
+    // the button label instead.
+    const needsCity = !pudoCity;
     geocodeCoordinates.mutate(
       { lat, long: lng },
       {
         onSuccess: (res) => {
           setNationalAddressError(null);
-          applyResolvedAddress(res.address);
+          // A picked PUDO's coordinates are the shop's own — don't let the
+          // National Address snap them elsewhere
+          const { cityMatched } = applyResolvedAddress(res.address, {
+            keepCoordinates: pudoId != null,
+            keepCity: !needsCity,
+          });
+          const resolvedLabel = [res.address.address, res.address.city]
+            .filter(Boolean)
+            .join("، ");
+          if (!label && resolvedLabel) setPickedPlaceLabel(resolvedLabel);
+          if (needsCity && !cityMatched) {
+            fillFromOsm(lat, lng, { setLabel: !label && !resolvedLabel });
+          }
+        },
+        onError: () => {
+          if (needsCity || !label) {
+            fillFromOsm(lat, lng, { setLabel: !label, setCity: needsCity });
+          }
         },
       },
     );
   };
+
+  // OpenStreetMap fallback: match the city (trying the city/town/state names
+  // in English and Arabic) and, if asked, label the button with the street
+  const fillFromOsm = (
+    lat: number,
+    lng: number,
+    { setLabel = false, setCity = true }: { setLabel?: boolean; setCity?: boolean },
+  ) => {
+    reverseGeocodeOsm.mutate(
+      { lat, lng },
+      {
+        onSuccess: ({ en, ar }) => {
+          if (setCity) {
+            const city = osmCityCandidates(en, ar).map(findCity).find(Boolean);
+            if (city) selectCity(city);
+          }
+          if (setLabel) {
+            const r = isRTL ? (ar ?? en) : (en ?? ar);
+            const a = r?.address;
+            const parts = [
+              a?.road,
+              a?.neighbourhood ?? a?.suburb,
+              a?.city ?? a?.town ?? a?.village,
+            ].filter(Boolean);
+            const text = parts.length
+              ? parts.join(isRTL ? "، " : ", ")
+              : r?.display_name?.split(",").slice(0, 3).join(",");
+            if (text) setPickedPlaceLabel(text);
+          }
+        },
+      },
+    );
+  };
+
+  // Clears only the map pick (and the receiver's PUDO); the typed address
+  // and city stay as they are
+  const handleClearCoordinates = () => {
+    setValue(`${prefix}.location.latitude`, undefined as unknown as number, {
+      shouldDirty: true,
+    });
+    setValue(`${prefix}.location.longitude`, undefined as unknown as number, {
+      shouldDirty: true,
+    });
+    if (prefix === "receiver") {
+      setValue("pudo_id", undefined, { shouldDirty: true });
+    }
+    setPickedPlaceLabel(null);
+  };
+
+  const hasCoordinates = latitude != null && longitude != null;
+  const mapButtonLabel = pickedPlaceLabel
+    ? pickedPlaceLabel
+    : geocodeCoordinates.isPending
+      ? t("forms.actions.findingAddress")
+      : reverseGeocodeOsm.isPending
+        ? t("forms.actions.findingAddress")
+      : hasCoordinates
+        ? t("forms.fields.locationSelected")
+        : t("forms.actions.pickFromMap");
 
   const coordinatesRequiredError =
     errors[prefix]?.location?.latitude || errors[prefix]?.location?.longitude;
@@ -236,9 +362,9 @@ export const PartySection: React.FC<PartySectionProps> = ({
         render={({ field }) => (
           <FormItem>
             <FormLabel>
-              {t("forms.fields.address")} {t("forms.fields.optional")}
+              {t("forms.fields.address")} <span className="text-destructive">*</span>
             </FormLabel>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {t("forms.descriptions.addressDescription")}
             </p>
             <FormControl>
@@ -307,7 +433,9 @@ export const PartySection: React.FC<PartySectionProps> = ({
           name={`${prefix}.location.zone`}
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t("forms.fields.zone")}</FormLabel>
+              <FormLabel>
+                {t("forms.fields.zone")} {t("forms.fields.optional")}
+              </FormLabel>
               <Select
                 onValueChange={(value) => {
                   const zone = zones?.zones?.find(
@@ -351,22 +479,43 @@ export const PartySection: React.FC<PartySectionProps> = ({
 
       <FormItem>
         <FormLabel>
-          {t("forms.fields.coordinates")} <span className="text-destructive">*</span>
+          {t("forms.fields.chooseFromMap")} <span className="text-destructive">*</span>
         </FormLabel>
-        <Button
-          type="button"
-          variant="outline"
-          className={cn(
-            "w-full justify-start gap-2 font-normal",
-            coordinatesRequiredError && "border-destructive text-destructive",
+        <div className="relative">
+          <Button
+            type="button"
+            variant="outline"
+            className={cn(
+              "w-full justify-start gap-2 font-normal",
+              hasCoordinates && "pe-10",
+              coordinatesRequiredError && "border-destructive text-destructive",
+            )}
+            onClick={() => setShowCoordinatePicker(true)}
+          >
+            <MapPin className="h-4 w-4 shrink-0" />
+            <span
+              className={cn(
+                "truncate",
+                !pickedPlaceLabel && !hasCoordinates && "text-muted-foreground/60",
+              )}
+            >
+              {mapButtonLabel}
+            </span>
+          </Button>
+          {hasCoordinates && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="absolute end-1 top-1/2 h-7 w-7 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              aria-label={t("forms.actions.clearLocation")}
+              title={t("forms.actions.clearLocation")}
+              onClick={handleClearCoordinates}
+            >
+              <X className="h-4 w-4" />
+            </Button>
           )}
-          onClick={() => setShowCoordinatePicker(true)}
-        >
-          <MapPin className="h-4 w-4 shrink-0" />
-          {latitude != null && longitude != null
-            ? `${Number(latitude).toFixed(6)}, ${Number(longitude).toFixed(6)}`
-            : t("forms.actions.pickFromMap")}
-        </Button>
+        </div>
         {coordinatesRequiredError && (
           <p className="text-sm text-destructive">
             {t("forms.errors.coordinatesRequired")}
@@ -379,6 +528,9 @@ export const PartySection: React.FC<PartySectionProps> = ({
         onOpenChange={setShowCoordinatePicker}
         onCoordinatesSelect={handleCoordinatesSelect}
         showPudos
+        initialPudoId={
+          prefix === "receiver" ? form.getValues("pudo_id") : undefined
+        }
         initialCoordinates={
           latitude != null && longitude != null
             ? { lat: Number(latitude), lng: Number(longitude) }

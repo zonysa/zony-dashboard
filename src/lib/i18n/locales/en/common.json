@@ -363,6 +363,13 @@
   },
   "settings": {
     "title": "Settings",
+    "nav": {
+      "language": "Language",
+      "kpis": "KPIs",
+      "businessTypes": "Business types",
+      "warehouse": "Warehouse",
+      "content": "Site content"
+    },
     "languagePreferences": "Language Preferences",
     "languageDescription": "Choose your preferred language for the interface",
     "language": "Interface Language",
@@ -619,7 +626,14 @@
     "dashboard": "Dashboard",
     "parcels": "Parcels",
     "partners": "Partners",
-    "settings": "Settings"
+    "settings": "Settings",
+    "sections": {
+      "operations": "Operations",
+      "warehouse": "Warehouse",
+      "network": "Network",
+      "customers": "Customers",
+      "admin": "Admin"
+    }
   },
   "form": {
     "required": "This field is required",
@@ -653,6 +667,8 @@
       "newCity": "New City",
       "newDistrict": "New District",
       "pickFromMap": "Pick From Map",
+      "findingAddress": "Finding address...",
+      "clearLocation": "Clear location",
       "verify": "Verify",
       "verifying": "Verifying...",
       "generatePassword": "Generate password",
@@ -666,6 +682,15 @@
       "invalidCoordinates": "Enter valid coordinates (e.g. 24.7136, 46.6753) or a Google Maps link",
       "coordinatesRequired": "Location is required — enter coordinates, a Google Maps link, or pick from the map",
       "nationalAddressNotFound": "Couldn't find that address — try again or pick your location on the map",
+      "addressRequired": "Address is required",
+      "addressTooLong": "Address must be 255 characters or fewer",
+      "cityRequired": "City is required",
+      "nameRequired": "Name is required",
+      "descriptionRequired": "Description is required",
+      "invalidEmail": "Invalid email address",
+      "nationalAddressLength": "National address code must be 8 characters",
+      "mustBePositive": "Must be greater than 0",
+      "dimensionsTogether": "Provide length, width and height together",
       "rolesUnavailable": "Roles haven't loaded yet — please try again in a moment",
       "zonePolygonRequired": "Draw the zone's area on the map",
       "zoneNameRequired": "Zone name must be at least 2 characters",
@@ -733,6 +758,8 @@
       "optional": "(Optional)",
       "name": "Name",
       "coordinates": "Coordinates",
+      "chooseFromMap": "Choose from map",
+      "locationSelected": "Location selected on map",
       "pickupPeriod": "Pickup Period",
       "description": "Description",
       "size": "Size",
@@ -929,6 +956,11 @@
       "searchResults": "Search Results",
       "noResults": "No results found",
       "pickupPoints": "Pickup Points",
+      "openNow": "Open now",
+      "closedNow": "Closed now",
+      "closedToday": "Closed today",
+      "opensAt": "Opens {{time}}",
+      "until": "until {{time}}",
       "useCurrentLocation": "Use my current location",
       "locationError": "Unable to get your current location"
     },

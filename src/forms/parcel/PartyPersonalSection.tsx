@@ -34,7 +34,9 @@ export const PartyPersonalSection: React.FC<PartyPersonalSectionProps> = ({
         name={`${prefix}.personal.name`}
         render={({ field }) => (
           <FormItem>
-            <FormLabel>{t("forms.fields.name")}</FormLabel>
+            <FormLabel>
+              {t("forms.fields.name")} <span className="text-destructive">*</span>
+            </FormLabel>
             <FormControl>
               <Input {...field} placeholder={t("forms.placeholders.enterName")} />
             </FormControl>
@@ -47,7 +49,9 @@ export const PartyPersonalSection: React.FC<PartyPersonalSectionProps> = ({
         name={`${prefix}.personal.phone_number`}
         render={({ field }) => (
           <FormItem>
-            <FormLabel>{t("forms.fields.phoneNumber")}</FormLabel>
+            <FormLabel>
+              {t("forms.fields.phoneNumber")} <span className="text-destructive">*</span>
+            </FormLabel>
             <FormControl>
               <PhoneInput {...field} />
             </FormControl>
@@ -64,7 +68,14 @@ export const PartyPersonalSection: React.FC<PartyPersonalSectionProps> = ({
               {t("forms.fields.email")} {t("forms.fields.optional")}
             </FormLabel>
             <FormControl>
-              <Input {...field} placeholder={t("forms.placeholders.enterEmail")} />
+              <Input
+                {...field}
+                // inputMode (not type="email") keeps the browser's native
+                // validation bubble out of the way of the Zod message
+                inputMode="email"
+                dir="ltr"
+                placeholder={t("forms.placeholders.enterEmail")}
+              />
             </FormControl>
             <FormMessage />
           </FormItem>

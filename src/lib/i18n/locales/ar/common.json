@@ -364,6 +364,13 @@
   },
   "settings": {
     "title": "الإعدادات",
+    "nav": {
+      "language": "اللغة",
+      "kpis": "مؤشرات الأداء",
+      "businessTypes": "أنواع الأعمال",
+      "warehouse": "المستودع",
+      "content": "محتوى الموقع"
+    },
     "languagePreferences": "تفضيلات اللغة",
     "languageDescription": "اختر لغتك المفضلة للواجهة",
     "language": "لغة الواجهة",
@@ -620,7 +627,14 @@
     "dashboard": "لوحة التحكم",
     "parcels": "الطرود",
     "partners": "الشركاء",
-    "settings": "الإعدادات"
+    "settings": "الإعدادات",
+    "sections": {
+      "operations": "العمليات",
+      "warehouse": "المستودع",
+      "network": "الشبكة",
+      "customers": "العملاء",
+      "admin": "الإدارة"
+    }
   },
   "form": {
     "required": "هذا الحقل مطلوب",
@@ -654,6 +668,8 @@
       "newCity": "المدينة الجديدة",
       "newDistrict": "الحي الجديد",
       "pickFromMap": "اختر من الخريطة",
+      "findingAddress": "جاري تحديد العنوان...",
+      "clearLocation": "مسح الموقع",
       "verify": "تحقق",
       "verifying": "جاري التحقق...",
       "generatePassword": "توليد كلمة مرور",
@@ -667,6 +683,15 @@
       "invalidCoordinates": "أدخل إحداثيات صحيحة (مثال: 24.7136, 46.6753) أو رابط خرائط جوجل",
       "coordinatesRequired": "الموقع مطلوب — أدخل الإحداثيات أو رابط خرائط جوجل أو اختر من الخريطة",
       "nationalAddressNotFound": "تعذر العثور على هذا العنوان — حاول مرة أخرى أو اختر موقعك من الخريطة",
+      "addressRequired": "العنوان مطلوب",
+      "addressTooLong": "يجب ألا يزيد العنوان عن 255 حرفًا",
+      "cityRequired": "المدينة مطلوبة",
+      "nameRequired": "الاسم مطلوب",
+      "descriptionRequired": "الوصف مطلوب",
+      "invalidEmail": "البريد الإلكتروني غير صالح",
+      "nationalAddressLength": "يجب أن يتكون رمز العنوان الوطني من 8 أحرف",
+      "mustBePositive": "يجب أن تكون القيمة أكبر من 0",
+      "dimensionsTogether": "أدخل الطول والعرض والارتفاع معًا",
       "rolesUnavailable": "لم يتم تحميل الأدوار بعد — يرجى المحاولة مرة أخرى بعد قليل",
       "zonePolygonRequired": "ارسم نطاق المنطقة على الخريطة",
       "zoneNameRequired": "يجب ألا يقل اسم المنطقة عن حرفين",
@@ -734,6 +759,8 @@
       "optional": "(اختياري)",
       "name": "الاسم",
       "coordinates": "الإحداثيات",
+      "chooseFromMap": "اختر من الخريطة",
+      "locationSelected": "تم تحديد الموقع على الخريطة",
       "pickupPeriod": "فترة الاستلام",
       "description": "الوصف",
       "size": "الحجم",
@@ -928,6 +955,11 @@
       "searchResults": "نتائج البحث",
       "noResults": "لا توجد نتائج",
       "pickupPoints": "نقاط الاستلام",
+      "openNow": "مفتوح الآن",
+      "closedNow": "مغلق الآن",
+      "closedToday": "مغلق اليوم",
+      "opensAt": "يفتح {{time}}",
+      "until": "حتى {{time}}",
       "useCurrentLocation": "استخدام موقعي الحالي",
       "locationError": "تعذر الحصول على موقعك الحالي"
     },

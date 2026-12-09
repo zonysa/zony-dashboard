@@ -40,7 +40,9 @@ export const ParcelContentSection: React.FC<ParcelContentSectionProps> = ({
         name="content.description"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>{t("forms.fields.description")}</FormLabel>
+            <FormLabel>
+              {t("forms.fields.description")} <span className="text-destructive">*</span>
+            </FormLabel>
             <FormControl>
               <Input
                 {...field}
