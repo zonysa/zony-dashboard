@@ -22,6 +22,15 @@ import { SectionCards } from "@/components/ui/section-cards";
 import { Columns } from "@/components/tables/columns/parcels-columns";
 import { Row } from "@tanstack/react-table";
 import { ParcelDetails } from "@/lib/schema/parcel.schema";
+import {
+  Branch,
+  OperatingHours,
+  PUDO_STATUSES,
+  PudoStatus,
+  UpdateBranchRequest,
+} from "@/lib/schema/branch.schema";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { useTranslation } from "@/lib/hooks/useTranslation";
 import { StaticMap } from "@/components/ui/StaticMap";
 import { useGetCities } from "@/lib/hooks/useCity";
@@ -38,18 +47,45 @@ const CoordinatePickerDialog = dynamic(
   { ssr: false },
 );
 
+const DAYS = [
+  "saturday",
+  "sunday",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+] as const;
+
+const CLOSED_DAY = { enabled: false, from: "09:00", to: "17:00", breakHour: "" };
+
+// The backend's limits on PATCH /pudos/{id} (app/core/schemas/pudo.py).
+const NAME_MIN = 2;
+const NAME_MAX = 30;
+const ADDRESS_MAX = 100;
+
+// Every day present, in week order, so the editor has a row for each.
+const normalizeHours = (hours?: OperatingHours | null): OperatingHours =>
+  Object.fromEntries(
+    DAYS.map((day) => [day, { ...CLOSED_DAY, ...(hours?.[day] ?? {}) }]),
+  );
+
+const formFromBranch = (pudo?: Branch) => ({
+  name: pudo?.name ?? "",
+  status: pudo?.status ?? "",
+  location: pudo?.address ?? "",
+  cityId: pudo?.city_id?.toString() ?? "",
+  zoneId: pudo?.zone_id?.toString() ?? "",
+  districtId: pudo?.district_id?.toString() ?? "",
+  lat: pudo?.coordinates?.latitude ?? 0,
+  lng: pudo?.coordinates?.longitude ?? 0,
+  hours: normalizeHours(pudo?.oprating_hours),
+});
+
 function BranchDetails() {
-  const { t } = useTranslation();
+  const { t, isRTL } = useTranslation();
   const params = useParams();
   const branchId = params.id as string;
-  const [locationExist, setLocationExist] = useState<boolean>(true);
-
-  const [location, setLocation] = useState<{
-    lat: number;
-    lng: number;
-    popup?: string;
-  }>({ lng: 0, lat: 0, popup: "" });
-
   const { data: branch } = useGetBranch(branchId);
   const {
     data: parcels,
@@ -59,18 +95,12 @@ function BranchDetails() {
   } = useGetBranchParcels(branchId);
   const { data: kpiData, isLoading: kpiLoading } = useGetBranchKPIs(branchId);
 
-  useEffect(() => {
-    const coor = branch?.pudo?.coordinates;
-    if (!branch || !coor) {
-      setLocationExist(false);
-    } else {
-      setLocation({
-        lat: coor?.latitude,
-        lng: coor?.longitude,
-        popup: "test",
-      });
-    }
-  }, [branch]);
+  // 0,0 is the backend's "never set", not a real PUDO location.
+  const savedCoords = branch?.pudo?.coordinates;
+  const savedLocation =
+    savedCoords?.latitude && savedCoords?.longitude
+      ? { lat: savedCoords.latitude, lng: savedCoords.longitude }
+      : null;
 
   // Edit states
   const [editStates, setEditStates] = useState({
@@ -80,17 +110,7 @@ function BranchDetails() {
   });
 
   // Form data states
-  const [formData, setFormData] = useState({
-    title: "",
-    location: "",
-    name: "",
-    phoneNum: "",
-    cityId: "",
-    zoneId: "",
-    districtId: "",
-    lat: 0,
-    lng: 0,
-  });
+  const [formData, setFormData] = useState(formFromBranch());
 
   const [showCoordinatePicker, setShowCoordinatePicker] = useState(false);
   const updateBranchMutation = useUpdateBranch();
@@ -126,10 +146,24 @@ function BranchDetails() {
   }, [responsible]);
 
   const handleResponsibleSave = () => {
-    if (!responsibleId) return;
+    if (!responsibleId || !responsible) return;
     const { password, ...rest } = responsibleFormData;
+    // Only send changed fields: the backend's email/username/phone
+    // uniqueness checks don't exclude this user, so resending an unchanged
+    // value is rejected as "already taken".
+    const changed = Object.fromEntries(
+      Object.entries(rest).filter(
+        ([key, value]) =>
+          value !== (responsible[key as keyof typeof rest] || ""),
+      ),
+    );
+    if (password) changed.password = password;
+    if (Object.keys(changed).length === 0) {
+      setResponsibleEditing(false);
+      return;
+    }
     updateResponsibleMutation.mutate(
-      { ...rest, ...(password ? { password } : {}) },
+      changed,
       {
         onSuccess: () => {
           toast.success(t("detailPages.messages.responsibleUpdated"));
@@ -170,19 +204,7 @@ function BranchDetails() {
 
   // Update form data when branch data is loaded
   useEffect(() => {
-    if (branch?.pudo) {
-      setFormData({
-        title: branch.pudo.name || "",
-        location: branch.pudo.address || "",
-        name: branch.pudo.name || "",
-        phoneNum: "",
-        cityId: branch.pudo.city_id?.toString() || "",
-        zoneId: branch.pudo.zone_id?.toString() || "",
-        districtId: branch.pudo.district_id?.toString() || "",
-        lat: branch.pudo.coordinates?.latitude ?? 0,
-        lng: branch.pudo.coordinates?.longitude ?? 0,
-      });
-    }
+    if (branch?.pudo) setFormData(formFromBranch(branch.pudo));
   }, [branch]);
 
   const toggleEdit = (section: keyof typeof editStates) => {
@@ -192,59 +214,89 @@ function BranchDetails() {
     }));
   };
 
+  const closeEdit = (section: keyof typeof editStates) =>
+    setEditStates((prev) => ({ ...prev, [section]: false }));
+
+  const save = (section: keyof typeof editStates, data: UpdateBranchRequest) => {
+    if (Object.keys(data).length === 0) {
+      closeEdit(section);
+      return;
+    }
+    updateBranchMutation.mutate(
+      { id: branchId, data },
+      { onSuccess: () => closeEdit(section) },
+    );
+  };
+
   const handleSave = (section: keyof typeof editStates) => {
-    if (section === "location") {
-      updateBranchMutation.mutate(
-        {
-          id: branchId,
-          data: {
-            address: formData.location,
-            city_id: Number(formData.cityId),
-            zone_id: formData.zoneId ? Number(formData.zoneId) : null,
-            district_id: Number(formData.districtId),
-            coordinates: {
-              latitude: formData.lat,
-              longitude: formData.lng,
-            },
-          },
-        },
-        {
-          onSuccess: () => {
-            setEditStates((prev) => ({ ...prev, location: false }));
-          },
-        },
-      );
+    const pudo = branch?.pudo;
+    if (!pudo) return;
+
+    if (section === "branchInfo") {
+      const name = formData.name.trim();
+      if (name.length < NAME_MIN || name.length > NAME_MAX) {
+        toast.error(
+          t("detailPages.messages.nameLength", { min: NAME_MIN, max: NAME_MAX }),
+        );
+        return;
+      }
+      const data: UpdateBranchRequest = {};
+      // Only send a changed name: the backend's uniqueness check doesn't
+      // exclude this PUDO on update, so resending its own name is a 409.
+      if (name !== pudo.name) data.name = name;
+      if (formData.status && formData.status !== pudo.status) {
+        data.status = formData.status as PudoStatus;
+      }
+      save(section, data);
       return;
     }
 
-    // Here you would typically make an API call to save the data
-    console.log(`Saving ${section}:`, formData);
-    setEditStates((prev) => ({
-      ...prev,
-      [section]: false,
-    }));
+    if (section === "location") {
+      const address = formData.location.trim();
+      if (address.length > ADDRESS_MAX) {
+        toast.error(
+          t("detailPages.messages.addressLength", { max: ADDRESS_MAX }),
+        );
+        return;
+      }
+      save(section, {
+        address,
+        city_id: Number(formData.cityId),
+        zone_id: formData.zoneId ? Number(formData.zoneId) : null,
+        district_id: Number(formData.districtId),
+        coordinates: {
+          latitude: formData.lat,
+          longitude: formData.lng,
+        },
+      });
+      return;
+    }
+
+    const incomplete = DAYS.some((day) => {
+      const h = formData.hours[day];
+      return h.enabled && (!h.from || !h.to);
+    });
+    if (incomplete) {
+      toast.error(t("detailPages.messages.hoursIncomplete"));
+      return;
+    }
+    save(section, { oprating_hours: formData.hours });
   };
 
   const handleCancel = (section: keyof typeof editStates) => {
     // Reset form data to original values
-    if (branch?.pudo) {
-      setFormData({
-        title: branch.pudo.name || "",
-        location: branch.pudo.address || "",
-        name: branch.pudo.name || "",
-        phoneNum: "",
-        cityId: branch.pudo.city_id?.toString() || "",
-        zoneId: branch.pudo.zone_id?.toString() || "",
-        districtId: branch.pudo.district_id?.toString() || "",
-        lat: branch.pudo.coordinates?.latitude ?? 0,
-        lng: branch.pudo.coordinates?.longitude ?? 0,
-      });
-    }
-    setEditStates((prev) => ({
-      ...prev,
-      [section]: false,
-    }));
+    if (branch?.pudo) setFormData(formFromBranch(branch.pudo));
+    closeEdit(section);
   };
+
+  const updateDay = (
+    day: string,
+    patch: Partial<OperatingHours[string]>,
+  ) =>
+    setFormData((prev) => ({
+      ...prev,
+      hours: { ...prev.hours, [day]: { ...prev.hours[day], ...patch } },
+    }));
 
   // Convert API data to select options. The saved city/district is added
   // when the list leaves it out (cities are capitals only, districts are
@@ -287,7 +339,15 @@ function BranchDetails() {
     formData.districtId,
   );
 
-  const updateFormData = (field: keyof typeof formData, value: string) => {
+  const statusOptions = PUDO_STATUSES.map((status) => ({
+    value: status,
+    label: t(`status.${status}`),
+  }));
+
+  const updateFormData = (
+    field: "name" | "status" | "location" | "cityId" | "zoneId" | "districtId",
+    value: string,
+  ) => {
     setFormData((prev) => {
       const newData = {
         ...prev,
@@ -312,7 +372,11 @@ function BranchDetails() {
       label: t("table.city"),
       placeholder: t("table.allCities"),
     },
-    { key: "zone_name", label: t("table.zone"), placeholder: "All Zones" },
+    {
+      key: "zone_name",
+      label: t("table.zone"),
+      placeholder: t("table.allZones"),
+    },
     {
       key: "client_name",
       label: t("table.client"),
@@ -333,7 +397,13 @@ function BranchDetails() {
 
   return (
     <PageContainer size="xl" className="flex flex-col gap-6 py-10">
-      <Tabs defaultValue="info" className="w-full gap-6">
+      {/* Radix Tabs defaults to dir="ltr" and sets it as an attribute, which
+          the global RTL CSS honours — so pass the page direction explicitly. */}
+      <Tabs
+        defaultValue="info"
+        dir={isRTL ? "rtl" : "ltr"}
+        className="w-full gap-6"
+      >
         <TabsList className="px-6 bg-transparent">
           <div className="w-full flex justify-start bg-gray-50 px-2 py-2 gap-2 rounded-[10px] overflow-x-auto">
             <TabsTrigger value="info">{t("detailPages.tabs.info")}</TabsTrigger>
@@ -364,13 +434,29 @@ function BranchDetails() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <DataItem
                   label={t("detailPages.labels.name")}
-                  value={String(branch?.pudo?.name || "N/A")}
+                  value={
+                    editStates.branchInfo
+                      ? formData.name
+                      : branch?.pudo?.name || "N/A"
+                  }
                   isEditable={editStates.branchInfo}
                   onChange={(value) => updateFormData("name", value)}
                 />
                 <DataItem
                   label={t("detailPages.labels.currentStatus")}
-                  value={String(branch?.pudo?.status || "N/A")}
+                  value={
+                    editStates.branchInfo
+                      ? formData.status
+                      : branch?.pudo?.status
+                        ? t(`status.${branch.pudo.status.toLowerCase()}`, {
+                            defaultValue: branch.pudo.status,
+                          })
+                        : "N/A"
+                  }
+                  type="select"
+                  isEditable={editStates.branchInfo}
+                  selectOptions={statusOptions}
+                  onChange={(value) => updateFormData("status", value)}
                 />
               </div>
 
@@ -397,6 +483,7 @@ function BranchDetails() {
                   <Button
                     onClick={() => handleSave("branchInfo")}
                     variant="default"
+                    disabled={updateBranchMutation.isPending}
                   >
                     {t("detailPages.buttons.saveChanges")}
                   </Button>
@@ -438,14 +525,12 @@ function BranchDetails() {
                   value={
                     editStates.location
                       ? formData.cityId
-                      : branch?.pudo?.city_name ||
-                        branch?.pudo?.city_name ||
-                        "N/A"
+                      : branch?.pudo?.city_name || "N/A"
                   }
                   type="select"
                   isEditable={editStates.location}
                   selectOptions={cityOptions}
-                  placeholder={"Select City"}
+                  placeholder={t("forms.placeholders.selectCity")}
                   onChange={(value) => updateFormData("cityId", value)}
                 />
                 <DataItem
@@ -453,12 +538,16 @@ function BranchDetails() {
                   value={
                     editStates.location
                       ? formData.zoneId
-                      : String(branch?.pudo?.zone_id || "N/A")
+                      : branch?.pudo?.zone_name ||
+                        zoneOptions.find(
+                          (o) => o.value === String(branch?.pudo?.zone_id),
+                        )?.label ||
+                        "N/A"
                   }
                   type="select"
                   isEditable={editStates.location}
                   selectOptions={zoneOptions}
-                  placeholder="Select Zone"
+                  placeholder={t("forms.placeholders.selectZone")}
                   onChange={(value) => updateFormData("zoneId", value)}
                   disabled={!formData.cityId}
                 />
@@ -467,14 +556,12 @@ function BranchDetails() {
                   value={
                     editStates.location
                       ? formData.districtId
-                      : branch?.pudo?.district_name ||
-                        branch?.pudo?.district_name ||
-                        "N/A"
+                      : branch?.pudo?.district_name || "N/A"
                   }
                   type="select"
                   isEditable={editStates.location}
                   selectOptions={districtOptions}
-                  placeholder={"Select District"}
+                  placeholder={t("forms.placeholders.selectDistrict")}
                   onChange={(value) => updateFormData("districtId", value)}
                   disabled={!formData.zoneId}
                 />
@@ -483,7 +570,11 @@ function BranchDetails() {
               <div className="grid grid-cols-1 gap-3">
                 <DataItem
                   label={t("detailPages.labels.location")}
-                  value={String(branch?.pudo?.address || "N/A")}
+                  value={
+                    editStates.location
+                      ? formData.location
+                      : branch?.pudo?.address || "N/A"
+                  }
                   isEditable={editStates.location}
                   onChange={(value) => updateFormData("location", value)}
                 />
@@ -502,7 +593,6 @@ function BranchDetails() {
                 {editStates.location ? (
                   formData.lat && formData.lng ? (
                     <StaticMap
-                      width="100"
                       coordinates={[
                         { lat: formData.lat, lng: formData.lng },
                       ]}
@@ -510,16 +600,16 @@ function BranchDetails() {
                   ) : (
                     <div className="w-full h-100 bg-gray-100 flex justify-center items-center rounded">
                       <span className="text-gray-500">
-                        There is no location for this branch
+                        {t("detailPages.messages.noLocation")}
                       </span>
                     </div>
                   )
-                ) : locationExist ? (
-                  <StaticMap width="100" coordinates={[location]} />
+                ) : savedLocation ? (
+                  <StaticMap coordinates={[savedLocation]} />
                 ) : (
                   <div className="w-full h-100 bg-gray-100 flex justify-center items-center rounded">
                     <span className="text-gray-500">
-                      There is no location for this branch
+                      {t("detailPages.messages.noLocation")}
                     </span>
                   </div>
                 )}
@@ -637,7 +727,7 @@ function BranchDetails() {
             <CardContent className="w-full sm:w-2/4 flex-1 space-y-3">
               {responsibleLoading ? (
                 <div className="text-sm text-muted-foreground py-4">
-                  Loading responsible person...
+                  {t("common.loading")}
                 </div>
               ) : (
                 <>
@@ -765,7 +855,7 @@ function BranchDetails() {
           {isLoading ? (
             <div className="flex justify-center items-center py-10">
               <div className="text-sm text-muted-foreground">
-                Loading parcels...
+                {t("common.loading")}
               </div>
             </div>
           ) : isError ? (
@@ -797,6 +887,7 @@ function BranchDetails() {
                     onClick={() => handleSave("operatingHours")}
                     variant="default"
                     size="sm"
+                    disabled={updateBranchMutation.isPending}
                   >
                     {t("detailPages.buttons.saveChanges")}
                   </Button>
@@ -819,35 +910,104 @@ function BranchDetails() {
               )}
             </div>
             <div className="px-4 py-4">
-              {branch?.pudo?.oprating_hours ? (
+              {editStates.operatingHours ? (
                 <div className="space-y-3">
-                  {Object.entries(branch.pudo.oprating_hours).map(
-                    ([day, hours]) => (
+                  <div className="hidden sm:grid grid-cols-[8rem_1fr_1fr_1fr] gap-3 text-sm text-muted-foreground">
+                    <div />
+                    <div>{t("time.from")}</div>
+                    <div>{t("time.to")}</div>
+                    <div>{t("time.breakHour")}</div>
+                  </div>
+                  {DAYS.map((day) => {
+                    const hours = formData.hours[day];
+                    return (
                       <div
                         key={day}
-                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 py-2 border-b last:border-b-0"
+                        className="grid grid-cols-1 sm:grid-cols-[8rem_1fr_1fr_1fr] gap-3 sm:items-center py-2 border-b last:border-b-0"
                       >
-                        <div className="font-medium capitalize sm:w-32">{day}</div>
-                        <div className="flex-1">
-                          {hours.enabled ? (
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm">
-                                {hours.from} - {hours.to}
-                              </span>
-                              {hours.breakHour && (
-                                <span className="text-xs text-muted-foreground">
-                                  (Break: {hours.breakHour})
-                                </span>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="text-sm text-muted-foreground">
-                              {t("detailPages.labels.closed")}
-                            </span>
-                          )}
-                        </div>
+                        <label className="flex items-center gap-2 font-medium cursor-pointer">
+                          <Checkbox
+                            checked={hours.enabled}
+                            onCheckedChange={(checked) =>
+                              updateDay(day, { enabled: checked === true })
+                            }
+                          />
+                          {t(`days.${day}`)}
+                        </label>
+                        {hours.enabled ? (
+                          <>
+                            <Input
+                              type="time"
+                              dir="ltr"
+                              aria-label={t("time.from")}
+                              value={hours.from}
+                              onChange={(e) =>
+                                updateDay(day, { from: e.target.value })
+                              }
+                            />
+                            <Input
+                              type="time"
+                              dir="ltr"
+                              aria-label={t("time.to")}
+                              value={hours.to}
+                              onChange={(e) =>
+                                updateDay(day, { to: e.target.value })
+                              }
+                            />
+                            <Input
+                              type="time"
+                              dir="ltr"
+                              aria-label={t("time.breakHour")}
+                              value={hours.breakHour ?? ""}
+                              onChange={(e) =>
+                                updateDay(day, { breakHour: e.target.value })
+                              }
+                            />
+                          </>
+                        ) : (
+                          <span className="sm:col-span-3 text-sm text-muted-foreground">
+                            {t("detailPages.labels.closed")}
+                          </span>
+                        )}
                       </div>
-                    ),
+                    );
+                  })}
+                </div>
+              ) : branch?.pudo?.oprating_hours ? (
+                <div className="space-y-3">
+                  {DAYS.filter((day) => branch.pudo.oprating_hours[day]).map(
+                    (day) => {
+                      const hours = branch.pudo.oprating_hours[day];
+                      return (
+                        <div
+                          key={day}
+                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 py-2 border-b last:border-b-0"
+                        >
+                          <div className="font-medium sm:w-32">
+                            {t(`days.${day}`)}
+                          </div>
+                          <div className="flex-1">
+                            {hours.enabled ? (
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm" dir="ltr">
+                                  {hours.from} - {hours.to}
+                                </span>
+                                {hours.breakHour && (
+                                  <span className="text-xs text-muted-foreground">
+                                    ({t("time.breakHour")}:{" "}
+                                    <span dir="ltr">{hours.breakHour}</span>)
+                                  </span>
+                                )}
+                              </div>
+                            ) : (
+                              <span className="text-sm text-muted-foreground">
+                                {t("detailPages.labels.closed")}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    },
                   )}
                 </div>
               ) : (

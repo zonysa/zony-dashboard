@@ -1173,7 +1173,13 @@
       "extendReceiptTime": "To extend the receipt time, click below:",
       "noCourierAssigned": "No courier assigned yet",
       "noDocuments": "No documents available",
-      "responsibleUpdated": "Responsible person updated successfully"
+      "responsibleUpdated": "Responsible person updated successfully",
+      "noLocation": "There is no location for this branch",
+      "nameLength": "Name must be {{min}}–{{max}} characters",
+      "addressLength": "Address must be {{max}} characters or fewer",
+      "hoursIncomplete": "Set the opening and closing time for every open day",
+      "bankFieldsTooLong": "Holder name max 50, account number max 20, IBAN max 34 characters",
+      "payoutInvalid": "Payout per parcel must be a whole number of 0 or more"
     }
   },
   "notFound": {

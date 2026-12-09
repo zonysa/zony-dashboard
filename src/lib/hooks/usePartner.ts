@@ -5,7 +5,7 @@ import {
   GetPartnerRes,
   GetPartnersRes,
   partnerFilterOptions,
-  PartnerFormData,
+  CreatePartnerRequest,
 } from "@/lib/schema/partner.schema";
 import {
   createPartner,
@@ -84,7 +84,7 @@ export function useUpdatePartner() {
       data,
     }: {
       id: string;
-      data: Partial<PartnerFormData>;
+      data: Partial<CreatePartnerRequest>;
     }) => updatetPartner(id, data),
     onSuccess: (_, variables) => {
       toast.success("Partner updated successfully");

@@ -81,28 +81,31 @@ const ProfilePage = () => {
 
   const handleSave = async (section: EditSection) => {
     try {
-      let dataToUpdate: Partial<ProfileFormData> = {};
+      const sectionFields: Record<EditSection, (keyof ProfileFormData)[]> = {
+        personalInfo: [
+          "first_name",
+          "last_name",
+          "username",
+          "birth_date",
+          "gender",
+          "identity",
+        ],
+        contactInfo: ["email", "phone_number"],
+        locationInfo: ["city", "country"],
+      };
 
-      // Only send changed fields based on section
-      if (section === "personalInfo") {
-        dataToUpdate = {
-          first_name: formData.first_name,
-          last_name: formData.last_name,
-          username: formData.username,
-          birth_date: formData.birth_date,
-          gender: formData.gender,
-          identity: formData.identity,
-        };
-      } else if (section === "contactInfo") {
-        dataToUpdate = {
-          email: formData.email,
-          phone_number: formData.phone_number,
-        };
-      } else if (section === "locationInfo") {
-        dataToUpdate = {
-          city: formData.city,
-          country: formData.country,
-        };
+      // Only send changed fields: the backend's email/username/phone
+      // uniqueness checks don't exclude the current user, so resending an
+      // unchanged value is rejected as "already taken".
+      const dataToUpdate = Object.fromEntries(
+        sectionFields[section]
+          .filter((field) => formData[field] !== originalData[field])
+          .map((field) => [field, formData[field]]),
+      ) as Partial<ProfileFormData>;
+
+      if (Object.keys(dataToUpdate).length === 0) {
+        toggleEdit(section);
+        return;
       }
 
       await updateProfileMutation.mutateAsync(dataToUpdate, {
@@ -125,6 +128,11 @@ const ProfilePage = () => {
     setFormData(originalData);
     toggleEdit(section);
   };
+
+  // "Not set" is display text: in edit mode the input gets the real value,
+  // or typing into an empty field would start from "Not set".
+  const shown = (value: string | null | undefined, editing: boolean) =>
+    editing ? (value ?? "") : value || t("profile.values.notSet");
 
   if (isLoading) {
     return (
@@ -194,7 +202,7 @@ const ProfilePage = () => {
             />
             <DataItem
               label={t("profile.fields.birthDate")}
-              value={formData.birth_date || t("profile.values.notSet")}
+              value={shown(formData.birth_date, editStates.personalInfo)}
               isEditable={editStates.personalInfo}
               onChange={(value) => updateFormData("birth_date", value)}
               placeholder={t("profile.placeholders.birthDate")}
@@ -204,7 +212,7 @@ const ProfilePage = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <DataItem
               label={t("profile.fields.gender")}
-              value={formData.gender || t("profile.values.notSet")}
+              value={shown(formData.gender, editStates.personalInfo)}
               type="select"
               isEditable={editStates.personalInfo}
               selectOptions={[
@@ -216,7 +224,7 @@ const ProfilePage = () => {
             />
             <DataItem
               label={t("profile.fields.identity")}
-              value={formData.identity || t("profile.values.notSet")}
+              value={shown(formData.identity, editStates.personalInfo)}
               isEditable={editStates.personalInfo}
               onChange={(value) => updateFormData("identity", value)}
             />
@@ -333,13 +341,13 @@ const ProfilePage = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <DataItem
               label={t("profile.fields.city")}
-              value={formData.city || t("profile.values.notSet")}
+              value={shown(formData.city, editStates.locationInfo)}
               isEditable={editStates.locationInfo}
               onChange={(value) => updateFormData("city", value)}
             />
             <DataItem
               label={t("profile.fields.country")}
-              value={formData.country || t("profile.values.notSet")}
+              value={shown(formData.country, editStates.locationInfo)}
               isEditable={editStates.locationInfo}
               onChange={(value) => updateFormData("country", value)}
             />

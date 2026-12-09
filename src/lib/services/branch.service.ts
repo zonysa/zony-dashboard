@@ -4,6 +4,7 @@ import {
   CreateBranchRequest,
   GetBranchesRes,
   GetBranchRes,
+  UpdateBranchRequest,
 } from "../schema/branch.schema";
 import { getParcelsRes } from "../schema/parcel.schema";
 import { apiCall } from "./apiClient";
@@ -67,7 +68,7 @@ export const getBranchKPIs = async (id: string) => {
 // Update Parcel by ID
 export const updaetBranch = async (
   id: string,
-  data: Partial<CreateBranchRequest>,
+  data: UpdateBranchRequest,
 ) => {
   return apiCall({
     method: "PATCH",

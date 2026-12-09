@@ -4,7 +4,6 @@ import {
   GetPartnerRes,
   GetPartnersRes,
   partnerFilterOptions,
-  PartnerFormData,
 } from "../schema/partner.schema";
 import { apiCall } from "./apiClient";
 
@@ -56,7 +55,7 @@ export const getPartnerBranches = async (
 // Update Partner by ID
 export const updatetPartner = async (
   id: string,
-  data: Partial<PartnerFormData>
+  data: Partial<CreatePartnerRequest>
 ) => {
   return apiCall({
     method: "PATCH",

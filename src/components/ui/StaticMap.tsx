@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
@@ -35,6 +35,18 @@ interface StaticMapProps {
   showPopups?: boolean;
 }
 
+// MapContainer reads `center` only on mount; follow later changes (data that
+// loads after the first render, a newly picked point).
+const Recenter: React.FC<{ lat: number; lng: number }> = ({ lat, lng }) => {
+  const map = useMap();
+  React.useEffect(() => {
+    map.setView([lat, lng]);
+  }, [lat, lng, map]);
+  return null;
+};
+
+// The wrappers below use `isolate` so Leaflet's panes (z-index 400+) stay
+// inside the map instead of painting over dialogs (z-50) on the page.
 export const StaticMap: React.FC<StaticMapProps> = ({
   coordinates,
   height = "400px",
@@ -51,7 +63,7 @@ export const StaticMap: React.FC<StaticMapProps> = ({
 
   return (
     <div
-      className={`rounded-md border overflow-hidden ${className}`}
+      className={`isolate rounded-md border overflow-hidden ${className}`}
       style={{ height, width }}
     >
       <MapContainer
@@ -62,6 +74,7 @@ export const StaticMap: React.FC<StaticMapProps> = ({
         dragging={false}
         zoomControl={false}
       >
+        <Recenter lat={mapCenter.lat} lng={mapCenter.lng} />
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -98,7 +111,7 @@ export const InteractiveMap: React.FC<StaticMapProps> = ({
 
   return (
     <div
-      className={`rounded-md border overflow-hidden ${className}`}
+      className={`isolate rounded-md border overflow-hidden ${className}`}
       style={{ height, width }}
     >
       <MapContainer
@@ -107,6 +120,7 @@ export const InteractiveMap: React.FC<StaticMapProps> = ({
         style={{ height: "100%", width: "100%" }}
         scrollWheelZoom={true}
       >
+        <Recenter lat={mapCenter.lat} lng={mapCenter.lng} />
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -129,7 +143,6 @@ export const InteractiveMap: React.FC<StaticMapProps> = ({
 };
 
 // Auto-fit version that shows all markers
-import { useMap } from "react-leaflet";
 
 // Component to handle auto-fitting
 const AutoFitBounds: React.FC<{ coordinates: Coordinate[] }> = ({
@@ -169,7 +182,7 @@ export const AutoFitMap: React.FC<StaticMapProps> = ({
 
   return (
     <div
-      className={`rounded-md border overflow-hidden ${className}`}
+      className={`isolate rounded-md border overflow-hidden ${className}`}
       style={{ height, width }}
     >
       <MapContainer
