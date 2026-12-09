@@ -19,7 +19,7 @@ import {
   unassignCustomerServiceFromZone,
 } from "@/lib/services/location/zone.service";
 import {
-  ZoneFormData,
+  CreateZoneReq,
   GetZonesFilter,
   GetZonesRes,
   GetZoneRes,
@@ -69,10 +69,14 @@ export const zoneKeys = {
 };
 
 // Get all zones
-export function useGetZones(filters?: GetZonesFilter) {
+export function useGetZones(
+  filters?: GetZonesFilter,
+  options?: { enabled?: boolean },
+) {
   return useQuery<GetZonesRes, Error>({
     queryKey: zoneKeys.list(JSON.stringify(filters) || ""),
     queryFn: () => getZones(filters),
+    enabled: options?.enabled ?? true,
     staleTime: 5 * 60 * 1000, // Keep fresh for 5 minutes
     gcTime: 10 * 60 * 1000, // Cache for 10 minutes
     retry: 3,
@@ -140,14 +144,26 @@ export function useGetZoneCustomerServices(id: string) {
   });
 }
 
-// Create zone
+// Create zone, then attach the chosen districts (the API assigns districts
+// through /zones/:id/districts, not on create)
 export function useCreateZone() {
   const queryClient = useQueryClient();
   const router = useRouter();
 
-  return useMutation<CreateZoneRes, Error, ZoneFormData>({
-    mutationFn: createZone,
-    onSuccess: () => {
+  return useMutation<
+    CreateZoneRes,
+    Error,
+    { zone: CreateZoneReq; districtIds?: number[] }
+  >({
+    mutationFn: async ({ zone, districtIds }) => {
+      const res = await createZone(zone);
+      if (districtIds?.length && res.zone?.id != null) {
+        await assignDistrictsToZone(String(res.zone.id), districtIds);
+      }
+      return res;
+    },
+    onSuccess: (res) => {
+      toast.success(`Zone ${res.zone?.name ?? ""} created successfully`);
       // Invalidate and refetch zones list
       queryClient.invalidateQueries({ queryKey: zoneKeys.lists() });
 
@@ -161,23 +177,25 @@ export function useCreateZone() {
   });
 }
 
-// Update zone
+// Update zone — stays on the current page (it's edited from the zone's own
+// detail page); the detail, its districts and the lists refetch
 export function useUpdateZone(id: string) {
   const queryClient = useQueryClient();
-  const router = useRouter();
 
-  return useMutation<unknown, Error, Partial<ZoneFormData>>({
-    mutationFn: (data) => updateZone(id, data),
+  return useMutation<
+    unknown,
+    Error,
+    { zone: Partial<CreateZoneReq>; districtIds?: number[] }
+  >({
+    mutationFn: async ({ zone, districtIds }) => {
+      const res = await updateZone(id, zone);
+      if (districtIds?.length) await assignDistrictsToZone(id, districtIds);
+      return res;
+    },
     onSuccess: () => {
-      // Show success message
       toast.success("Zone updated successfully");
-
-      // Invalidate the specific zone and the list
       queryClient.invalidateQueries({ queryKey: zoneKeys.detail(id) });
       queryClient.invalidateQueries({ queryKey: zoneKeys.lists() });
-
-      // Redirect to zones list or detail page
-      router.push("/zones");
     },
     onError: (error) => {
       console.error("Update zone error:", error);

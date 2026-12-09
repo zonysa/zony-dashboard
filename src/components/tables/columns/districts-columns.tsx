@@ -38,8 +38,8 @@ export const createDistrictsColumns = ({
       accessorKey: "city_id",
       header: t("table.city") || "City",
       cell: ({ row }) => {
-        const cityId = row.getValue("city_id") as number;
-        return <div className="text-sm">{cityId}</div>;
+        const { city_name, city_id } = row.original;
+        return <div className="text-sm">{city_name || city_id}</div>;
       },
       filterFn: "includesString",
     },
@@ -47,8 +47,8 @@ export const createDistrictsColumns = ({
       accessorKey: "zone_id",
       header: t("table.zone") || "Zone",
       cell: ({ row }) => {
-        const zoneId = row.getValue("zone_id") as number | null;
-        return <div className="text-sm">{zoneId || "-"}</div>;
+        const { zone_name, zone_id } = row.original;
+        return <div className="text-sm">{zone_name || zone_id || "-"}</div>;
       },
     },
   ];

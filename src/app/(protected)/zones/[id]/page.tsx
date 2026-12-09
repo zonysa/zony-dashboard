@@ -12,7 +12,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { branchColumns } from "@/components/tables/columns/branches-columns";
-import { Map, MapPinHouseIcon, UserPlus } from "lucide-react";
+import { Map, MapPinHouseIcon, Pencil, UserPlus } from "lucide-react";
 import { useParams } from "next/navigation";
 import {
   useGetZone,
@@ -35,7 +35,6 @@ import { ZoneAssignmentDialog } from "@/components/zone/ZoneAssignmentDialog";
 import { ZoneUnassignDialog } from "@/components/zone/ZoneUnassignDialog";
 import { useGetUsers } from "@/lib/hooks/useUsers";
 import { useGetDistricts } from "@/lib/hooks/useDistrict";
-import { useGetCities } from "@/lib/hooks/useCity";
 import { ColumnDef } from "@tanstack/react-table";
 import { UserDetails } from "@/lib/schema/user.schema";
 import { DistrictDetails } from "@/lib/schema/district.schema";
@@ -45,6 +44,10 @@ import { createZoneCustomerServiceColumns } from "@/components/tables/columns/zo
 import { createZoneDistrictsColumns } from "@/components/tables/columns/zone-districts-columns";
 import { useTranslation } from "@/lib/hooks/useTranslation";
 import { AutoFitMap } from "@/components/ui/StaticMap";
+import { ZonePolygonViewer } from "@/components/map/zone";
+import { ZoneFormDialog } from "@/forms/ZoneFormDialog";
+import { Can } from "@/components/auth/Can";
+import { Permission } from "@/lib/rbac/permissions";
 import { Branch } from "@/lib/schema/branch.schema";
 import { PageContainer } from "@/components/PageContainer";
 
@@ -58,6 +61,7 @@ function BranchDetails() {
   const [courierDialogOpen, setCourierDialogOpen] = useState(false);
   const [customerServiceDialogOpen, setCustomerServiceDialogOpen] =
     useState(false);
+  const [editZoneOpen, setEditZoneOpen] = useState(false);
 
   // State for delete dialogs
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -84,15 +88,12 @@ function BranchDetails() {
   const { data: allSupervisors } = useGetUsers({ role_id: 4 });
   const { data: allCouriers } = useGetUsers({ role_id: 6 });
   const { data: allCustomerServices } = useGetUsers({ role_id: 5 });
-  // Resolve the zone's city via search rather than pulling the (paginated) full
-  // city list, since the target city may not be on the default page.
-  const { data: matchedCities } = useGetCities(
-    zone?.zone?.city_name ? { search: zone.zone.city_name } : undefined
+  // Districts that can be assigned are the ones in the zone's own city
+  const { data: allDistricts } = useGetDistricts(
+    zone?.zone?.city_id,
+    { per_page: 1000 },
+    { enabled: !!zone?.zone?.city_id },
   );
-  const zoneCityId = matchedCities?.cities.find(
-    (city) => city.name === zone?.zone?.city_name
-  )?.id;
-  const { data: allDistricts } = useGetDistricts(zoneCityId);
 
   // Assignment mutations
   const assignDistrictsMutation = useAssignDistrictsToZone(zoneId);
@@ -313,21 +314,45 @@ function BranchDetails() {
             <CardContent className="flex-1">
               <div className="px-4 py-4">
                 <div className="flex flex-col gap-4">
-                  {/* Branch Location Text */}
-                  <div className="flex flex-col gap-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-gray-500 text-sm">
-                      {t("zones.branchLocation")}
+                      {zone?.zone && !zone.zone.boundaries
+                        ? t("zones.noBoundary")
+                        : t("zones.branchLocation")}
                     </span>
+                    {zone?.zone && (
+                      <Can do={Permission.EDIT_ZONES}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setEditZoneOpen(true)}
+                        >
+                          <Pencil className="h-4 w-4" />
+                          {zone.zone.boundaries
+                            ? t("zones.editZone")
+                            : t("zones.drawBoundary")}
+                        </Button>
+                      </Can>
+                    )}
                   </div>
 
-                  {/* Map */}
+                  {/* Map: the zone's area labelled with its name, plus its
+                      PUDOs; zones without a drawn area show the PUDOs only */}
                   <div className="w-full bg-gray-100 rounded-lg overflow-hidden">
-                    <AutoFitMap
-                      coordinates={pudoLocations}
-                      height="600px"
-                      className="my-4"
-                      showPopups={true}
-                    />
+                    {zone?.zone?.boundaries ? (
+                      <ZonePolygonViewer
+                        zone={zone.zone}
+                        markers={pudoLocations}
+                        className="h-[600px]"
+                      />
+                    ) : (
+                      <AutoFitMap
+                        coordinates={pudoLocations}
+                        height="600px"
+                        className="my-4"
+                        showPopups={true}
+                      />
+                    )}
                   </div>
                 </div>
               </div>
@@ -496,6 +521,14 @@ function BranchDetails() {
           unassignCustomerServiceMutation.isPending
         }
       />
+
+      {zone?.zone && (
+        <ZoneFormDialog
+          open={editZoneOpen}
+          onOpenChange={setEditZoneOpen}
+          zone={zone.zone}
+        />
+      )}
     </PageContainer>
   );
 }

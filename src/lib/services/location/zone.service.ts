@@ -1,9 +1,9 @@
 import {
   GetZonesRes,
-  ZoneFormData,
   GetZonesFilter,
   GetZoneRes,
   CreateZoneRes,
+  CreateZoneReq,
 } from "@/lib/schema/zones.schema";
 import { apiCall } from "../apiClient";
 import {
@@ -13,9 +13,10 @@ import {
 } from "@/lib/schema/user.schema";
 import { GetDistrictsRes } from "@/lib/schema/district.schema";
 
-// Create Zone
+// Create Zone (districts are assigned separately, through
+// /zones/:id/districts)
 export const createZone = async (
-  data: ZoneFormData
+  data: CreateZoneReq
 ): Promise<CreateZoneRes> => {
   return apiCall({
     method: "POST",
@@ -92,7 +93,7 @@ export const getZoneDistricts = async (
 };
 
 // Update Zone by ID
-export const updateZone = async (id: string, data: Partial<ZoneFormData>) => {
+export const updateZone = async (id: string, data: Partial<CreateZoneReq>) => {
   return apiCall({
     method: "PATCH",
     url: `/zones/${id}`,

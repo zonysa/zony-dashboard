@@ -5,6 +5,9 @@ export interface DistrictDetails {
   city_id: number;
   name: string;
   zone_id: number | null;
+  // Display names the API adds alongside the ids
+  city_name?: string | null;
+  zone_name?: string | null;
 }
 
 export type CreateDistrict = Omit<DistrictDetails, "id">;

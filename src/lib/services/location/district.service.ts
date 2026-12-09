@@ -27,8 +27,9 @@ export const getDistricts = async (
 ): Promise<GetDistrictsRes> => {
   const params = new URLSearchParams();
 
+  // The API filters on `city_id` (a bare `city` param is silently ignored)
   if (cityId) {
-    params.append("city", cityId.toString());
+    params.append("city_id", cityId.toString());
   }
   if (filters?.page) params.append("page", filters.page.toString());
   if (filters?.per_page)
