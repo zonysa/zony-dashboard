@@ -22,6 +22,8 @@ export type UserDetails = {
   created_at: string;
   updated_at: string;
   role?: string;
+  // Zones a supervisor / courier / customer-service user is assigned to
+  zones?: { id: number; name: string }[];
   zone?: string | null;
   zone_id?: number | null;
   district?: string | null;

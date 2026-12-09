@@ -6,7 +6,8 @@ import { useGetUser } from "@/lib/hooks/useUsers";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, User, Mail, Phone, Calendar, MapPin, Building2, Pencil } from "lucide-react";
+import { ArrowLeft, User, Mail, Phone, Calendar, MapPin, Building2, Pencil, Pentagon } from "lucide-react";
+import { ZoneLinks } from "@/components/zone/ZoneLinks";
 import { Separator } from "@/components/ui/separator";
 import { useTranslation } from "@/lib/hooks/useTranslation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -151,7 +152,7 @@ export default function UserDetailPage() {
       </Card>
 
       {/* Location Information */}
-      {(user.city || user.country || user.zone || user.district) && (
+      {(user.city || user.country || user.zones?.length || user.district) && (
         <Card>
           <CardHeader>
             <CardTitle>{t("users.sections.locationInfo")}</CardTitle>
@@ -197,15 +198,15 @@ export default function UserDetailPage() {
                 </div>
               )}
 
-              {/* Zone */}
-              {user.zone && (
+              {/* Zones the user is assigned to, by name */}
+              {!!user.zones?.length && (
                 <div className="flex items-start gap-3">
-                  <MapPin className="h-5 w-5 text-muted-foreground mt-0.5" />
-                  <div>
+                  <Pentagon className="h-5 w-5 text-muted-foreground mt-0.5" />
+                  <div className="space-y-1">
                     <p className="text-sm font-medium text-muted-foreground">
                       {t("users.labels.zone")}
                     </p>
-                    <p className="text-sm">{user.zone}</p>
+                    <ZoneLinks zones={user.zones} max={10} />
                   </div>
                 </div>
               )}

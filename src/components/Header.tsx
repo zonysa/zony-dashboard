@@ -18,6 +18,7 @@ import { LocationDropDown } from "./ui/LocatoinDropdown";
 import NotificationsSheet from "./NotificationsSheet";
 import { useTranslation } from "@/lib/hooks/useTranslation";
 import CreateUserSheet from "./CreateUserSheet";
+import { useGetZone } from "@/lib/hooks/useZone";
 import { useLanguage, useSetLanguage } from "@/lib/stores/user-preferences-store";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useUser } from "@/lib/stores/auth-store";
@@ -35,6 +36,11 @@ function Header() {
   const [showUserSheet, setShowUserSheet] = useState(false);
   const [userRoleName, setUserRoleName] = useState<string>("");
   const { t } = useTranslation();
+
+  // On a zone's page, name the zone in the breadcrumb instead of its id
+  // (the page has already loaded it, so this reads the cache)
+  const zoneCrumbId = pathname.match(/^\/zones\/(\d+)/)?.[1] ?? "";
+  const { data: crumbZone } = useGetZone(zoneCrumbId);
   const language = useLanguage();
   const setLanguage = useSetLanguage();
   const user = useUser();
@@ -59,7 +65,10 @@ function Header() {
 
     segments.forEach((segment, index) => {
       const href = "/" + segments.slice(0, index + 1).join("/");
-      const label = formatSegment(segment);
+      const label =
+        segments[0] === "zones" && index === 1 && crumbZone?.zone?.name
+          ? crumbZone.zone.name
+          : formatSegment(segment);
       const isLast = index === segments.length - 1;
 
       breadcrumbs.push({ label, href, isLast });
