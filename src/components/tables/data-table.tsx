@@ -395,7 +395,7 @@ export function DataTable<TData, TValue>({
       )}
 
       {/* Table */}
-      <div className="overflow-hidden rounded-md border relative">
+      <div className="bg-card relative overflow-hidden rounded-xl border shadow-sm">
         {isLoading && (
           <div className="absolute inset-0 bg-background/50 flex items-center justify-center z-10">
             <Spinner />
@@ -442,18 +442,19 @@ export function DataTable<TData, TValue>({
                   ))}
                 </TableRow>
               ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-24 text-center"
-                >
-                  {t("table.noResultsFound")}
-                </TableCell>
-              </TableRow>
-            )}
+            ) : null}
           </TableBody>
         </Table>
+        {/* The empty state sits outside the <table>: a full-width colSpan cell
+            centres across the table's whole scroll width, so with more columns
+            than fit, the message lands off to one side (or off screen in RTL).
+            Out here it centres in the visible box. While loading, the space
+            stays for the spinner overlay but the message waits. */}
+        {!table.getRowModel().rows?.length && (
+          <div className="flex h-24 items-center justify-center px-4 text-center text-sm text-muted-foreground">
+            {!isLoading && t("table.noResultsFound")}
+          </div>
+        )}
       </div>
 
       {/* Pagination & Results Info */}

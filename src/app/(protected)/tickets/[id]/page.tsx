@@ -352,7 +352,7 @@ export default function TicketHistoryPage() {
                             ))}
                           </div>
                         </div>
-                        <div className="text-left sm:text-right sm:ml-4">
+                        <div className="text-start sm:text-end sm:ms-4">
                           <p className="text-xs text-muted-foreground whitespace-nowrap">
                             {formatDate(log.timestamp)}
                           </p>
