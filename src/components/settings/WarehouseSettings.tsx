@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, ShieldAlert } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 
 import {
   AlertDialog,
@@ -20,7 +19,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PageContainer } from "@/components/PageContainer";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useTranslation } from "@/lib/hooks/useTranslation";
@@ -82,36 +80,13 @@ const SAFETY_RAIL_FIELDS: NumberFieldMeta[] = [
   { key: "daily_message_cap", min: 0, safetyRail: true },
 ];
 
-export default function WarehouseSettingsPage() {
+export function WarehouseSettings() {
   const { t } = useTranslation();
-  const router = useRouter();
   const { data, isLoading, isError } = useGetSettings();
   const settings = data?.settings;
 
   return (
-    <PageContainer size="lg" className="px-6 py-10">
-      {/* Back to the settings hub, same as the other /settings sub-pages.
-          The arrow is mirrored under RTL so it still points "back". */}
-      <div className="mb-6 flex items-start gap-3">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="mt-0.5 shrink-0"
-          aria-label={t("settings.title")}
-          onClick={() => router.push("/settings")}
-        >
-          <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" />
-        </Button>
-        <div>
-          <h1 className="text-xl font-semibold text-foreground">
-            {t("warehouseSettings.title")}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {t("warehouseSettings.subtitle")}
-          </p>
-        </div>
-      </div>
-
+    <div>
       {isError && (
         <div className="mb-6 rounded-lg border border-destructive/50 bg-destructive/5 p-4 text-sm text-destructive">
           {t("warehouseSettings.loadError")}
@@ -226,7 +201,7 @@ export default function WarehouseSettingsPage() {
           <MessageTemplatesCard value={settings?.["message_templates"]} />
         </div>
       )}
-    </PageContainer>
+    </div>
   );
 }
 
