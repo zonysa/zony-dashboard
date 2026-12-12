@@ -25,7 +25,12 @@ export const Columns = ({ t }: ColumnsProps) => {
       header: t("table.courier"),
       cell: ({ row }) => {
         const courierId = row.getValue("courier_id") as string;
-        return <div className="font-mono text-sm">{courierId}</div>;
+        const courierName = row.original.courier_name;
+        return (
+          <div className={courierName ? "text-sm" : "font-mono text-sm"}>
+            {courierName || courierId}
+          </div>
+        );
       },
       filterFn: "includesString",
     },
