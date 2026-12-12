@@ -44,6 +44,9 @@ export enum Permission {
   // Re-text a PUDO parcel's customer their current-status message. Backend: admin + supervisor.
   RESEND_PARCEL_MESSAGES = "resend:parcel_messages",
   ASSIGN_PARCELS = "assign:parcels",
+  // Mark a parcel a courier dropped at a PUDO as received there. Backend: admin,
+  // supervisor, and the PUDO's own responsible (scoped to their shop).
+  RECEIVE_PARCELS = "receive:parcels",
   PRINT_PARCELS = "print:parcels",
 
   // Clients
@@ -141,6 +144,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     Permission.VIEW_PARCEL_MESSAGES,
     Permission.RESEND_PARCEL_MESSAGES,
     Permission.ASSIGN_PARCELS,
+    Permission.RECEIVE_PARCELS,
     Permission.PRINT_PARCELS,
     Permission.VIEW_CLIENTS,
     Permission.CREATE_CLIENTS,
@@ -195,6 +199,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     Permission.EDIT_PUDOS,
     Permission.VIEW_PARCELS,
     Permission.TRACK_PARCELS,
+    Permission.RECEIVE_PARCELS,
     Permission.VIEW_REPORTS,
     // Signing for a box a courier dropped at THEIR shop. Not warehouse access
     // -- see the permission's own comment -- and the backend scopes the list
@@ -237,6 +242,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     Permission.VIEW_PARCEL_MESSAGES,
     Permission.RESEND_PARCEL_MESSAGES,
     Permission.ASSIGN_PARCELS,
+    Permission.RECEIVE_PARCELS,
     Permission.PRINT_PARCELS,
     Permission.VIEW_CLIENTS,
     Permission.VIEW_LEADS,

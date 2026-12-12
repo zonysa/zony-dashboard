@@ -43,6 +43,7 @@ import { PageContainer } from "@/components/PageContainer";
 import { ParcelTrackingTimeline } from "@/components/parcels/ParcelTrackingTimeline";
 import { CustomerMessages } from "@/components/parcels/CustomerMessages";
 import { usePermissions } from "@/lib/hooks/usePermissions";
+import { ReceiveParcelButton } from "@/components/parcels/ReceiveParcelButton";
 import { AssignCourierButton } from "@/components/parcels/AssignCourierButton";
 import { AssignParcelCourierDialog } from "@/components/parcels/AssignParcelCourierDialog";
 import { pudoAssignAvailability } from "@/lib/parcels/courierAssignment";
@@ -440,6 +441,23 @@ export default function Page() {
                   {t("detailPages.buttons.viewPickupPoint")}
                 </Link>
               </Card>
+            )}
+            {/* Receive at PUDO: the courier dropped it, the shop confirms */}
+            {parcelData?.status === "waiting_confirmation" && (
+              <Can do={Permission.RECEIVE_PARCELS}>
+                <Card className="flex flex-col sm:flex-row sm:items-center px-6 border-0 border-b rounded-none shadow-none">
+                  <DataItem
+                    isHeading={true}
+                    label={t("parcelReceive.title")}
+                    value={t("parcelReceive.description")}
+                    icon={Store}
+                    iconClassName="text-primary"
+                  />
+                  <CardContent className="flex-1 flex justify-end">
+                    <ReceiveParcelButton parcelId={parcelId} />
+                  </CardContent>
+                </Card>
+              </Can>
             )}
             {/* Extension Request Card */}
             <Card className="flex flex-col sm:flex-row sm:items-center px-6 border-0 border-b rounded-none shadow-none">

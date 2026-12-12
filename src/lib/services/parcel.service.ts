@@ -165,6 +165,19 @@ export const assignParcelCourier = async (
   });
 };
 
+// A parcel a courier dropped at a PUDO ("waiting_confirmation") is received by
+// the shop. Same PATCH as updateParcel, kept separate so the payload can only
+// ever be this one transition.
+export const receiveParcelAtPudo = async (
+  id: string,
+): Promise<GetParcelRes> => {
+  return apiCall({
+    method: "PATCH",
+    url: `/parcels/${id}`,
+    data: { status: "PUDO_received" },
+  });
+};
+
 // Delete Parcel by ID
 export const deleteParcel = async (id: string) => {
   return apiCall({

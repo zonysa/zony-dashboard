@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { useTranslation } from "./useTranslation";
 import {
   assignParcelCourier,
+  receiveParcelAtPudo,
   createParcel,
   deleteParcel,
   getParcelById,
@@ -210,6 +211,26 @@ export function useAssignParcelCourier() {
     },
     onError: (error) => {
       toast.error(error?.message || t("parcelCourierAssign.error"));
+    },
+  });
+}
+
+// Receive a parcel at its PUDO. Refreshes the same caches as a courier
+// assignment: the detail page (and its tracking tab), the lists and the feed.
+export function useReceiveParcelAtPudo() {
+  const queryClient = useQueryClient();
+  const { t } = useTranslation();
+
+  return useMutation({
+    mutationFn: (id: string) => receiveParcelAtPudo(id),
+    onSuccess: () => {
+      toast.success(t("parcelReceive.success"));
+      queryClient.invalidateQueries({ queryKey: parcelKeys.details() });
+      queryClient.invalidateQueries({ queryKey: parcelKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: [...parcelKeys.all, "feed"] });
+    },
+    onError: (error) => {
+      toast.error(error?.message || t("parcelReceive.error"));
     },
   });
 }

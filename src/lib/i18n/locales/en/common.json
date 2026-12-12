@@ -144,6 +144,17 @@
       }
     }
   },
+  "parcelReceive": {
+    "title": "Receive at PUDO",
+    "description": "A courier dropped this parcel at the shop. Confirm you have it.",
+    "button": "Mark as received",
+    "confirmTitle": "Receive this parcel?",
+    "confirmDescription": "This marks the parcel as received at the PUDO and texts the customer their receiving code.",
+    "confirm": "Yes, receive it",
+    "cancel": "Cancel",
+    "success": "Parcel marked as received",
+    "error": "Could not mark the parcel as received"
+  },
   "parcelCourierAssign": {
     "title": "Assign courier",
     "description": "The courier you pick is assigned to this parcel directly, overriding courier self-claiming.",
