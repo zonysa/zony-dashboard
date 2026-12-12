@@ -33,6 +33,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { useTranslation } from "@/lib/hooks/useTranslation";
 import { StaticMap } from "@/components/ui/StaticMap";
+import { PudoQrCard } from "@/components/pudos/PudoQrCard";
 import { useGetCities } from "@/lib/hooks/useCity";
 import { useGetZones, useGetZoneDistricts } from "@/lib/hooks/useZone";
 import { PageContainer } from "@/components/PageContainer";
@@ -713,6 +714,10 @@ function BranchDetails() {
                 )}
             </CardContent>
           </Card>
+
+          {branch?.pudo?.id && (
+            <PudoQrCard pudoId={String(branch.pudo.id)} name={branch.pudo.name} />
+          )}
         </TabsContent>
 
         <TabsContent className="flex flex-col gap-6" value="responsible">
